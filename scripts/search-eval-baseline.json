@@ -4,30 +4,30 @@
     "all": {
       "queries": 43,
       "onTopic10": 0.888,
-      "coverage": 0.839300253220793,
-      "known10": 0.9230769230769231,
-      "knownRR": 0.7397435897435897
+      "coverage": 0.8424431397452616,
+      "known10": 0.891025641025641,
+      "knownRR": 0.7860805860805862
     },
     "combined": {
       "queries": 5,
       "onTopic10": 0.6,
       "coverage": 1,
-      "known10": 0.8666666666666666,
-      "knownRR": 0.6333333333333334
+      "known10": 0.7,
+      "knownRR": 0.7142857142857142
     },
     "compound": {
       "queries": 5,
       "onTopic10": 0.7999999999999999,
-      "coverage": 0.5557032825967357,
+      "coverage": 0.5561960876430595,
       "known10": 0.7777777777777777,
       "knownRR": 0.6666666666666666
     },
     "synonym": {
       "queries": 25,
       "onTopic10": 0.9923076923076923,
-      "coverage": 0.8937363565522086,
+      "coverage": 0.8996666448578043,
       "known10": 0.9523809523809523,
-      "knownRR": 0.7547619047619047
+      "knownRR": 0.8119047619047618
     },
     "topic": {
       "queries": 8,
@@ -41,15 +41,15 @@
     {
       "q": "Kita",
       "kind": "synonym",
-      "hits": 1519,
+      "hits": 1679,
       "onTopic10": 1,
-      "coverage": 0.9581749049429658,
-      "coverageCounts": "252/263"
+      "coverage": 0.9848484848484849,
+      "coverageCounts": "260/264"
     },
     {
       "q": "fehlende Kitaplätze",
       "kind": "combined",
-      "hits": 57,
+      "hits": 58,
       "onTopic10": 0.3,
       "coverage": 1,
       "coverageCounts": "3/3",
@@ -65,29 +65,29 @@
     {
       "q": "ÖPNV",
       "kind": "synonym",
-      "hits": 1251,
+      "hits": 1289,
       "onTopic10": 1,
-      "coverage": 0.5714285714285714,
-      "coverageCounts": "136/238"
+      "coverage": 0.5966386554621849,
+      "coverageCounts": "142/238"
     },
     {
       "q": "Nahverkehr",
       "kind": "synonym",
-      "hits": 1251,
+      "hits": 1289,
       "onTopic10": 1,
-      "coverage": 0.5714285714285714,
-      "coverageCounts": "136/238"
+      "coverage": 0.5966386554621849,
+      "coverageCounts": "142/238"
     },
     {
       "q": "Schwimmbad",
       "kind": "synonym",
-      "hits": 401,
+      "hits": 402,
       "onTopic10": 1,
       "coverage": 0.8305084745762712,
       "coverageCounts": "98/118",
       "knownRanks": [
         5,
-        15,
+        14,
         10
       ],
       "known10": 0.6666666666666666,
@@ -102,24 +102,24 @@
       "coverageCounts": "44/44",
       "knownRanks": [
         10,
-        3,
-        16
+        2,
+        15
       ],
       "known10": 0.6666666666666666,
-      "knownRR": 0.3333333333333333
+      "knownRR": 0.5
     },
     {
       "q": "Radweg",
       "kind": "compound",
-      "hits": 830,
+      "hits": 831,
       "onTopic10": 1,
-      "coverage": 0.6052631578947368,
-      "coverageCounts": "161/266"
+      "coverage": 0.6067415730337079,
+      "coverageCounts": "162/267"
     },
     {
       "q": "Spielplatz",
       "kind": "compound",
-      "hits": 550,
+      "hits": 574,
       "onTopic10": 1,
       "coverage": 0.9642857142857143,
       "coverageCounts": "54/56"
@@ -178,7 +178,7 @@
     {
       "q": "Wildparkstadion",
       "kind": "topic",
-      "hits": 266,
+      "hits": 267,
       "onTopic10": 1,
       "coverage": 0.8156028368794326,
       "coverageCounts": "115/141"
@@ -194,7 +194,7 @@
     {
       "q": "Digitalisierung",
       "kind": "topic",
-      "hits": 492,
+      "hits": 497,
       "onTopic10": 1,
       "coverage": 0.6862745098039216,
       "coverageCounts": "35/51"
@@ -202,27 +202,27 @@
     {
       "q": "Bebauungsplan Durlach",
       "kind": "combined",
-      "hits": 549,
+      "hits": 569,
       "onTopic10": 1,
       "coverage": 1,
       "coverageCounts": "84/84",
       "knownRanks": [
-        6,
-        68,
-        12
+        14,
+        78,
+        22
       ],
-      "known10": 0.3333333333333333,
-      "knownRR": 0.16666666666666666
+      "known10": 0,
+      "knownRR": 0.07142857142857142
     },
     {
       "q": "Tempo 30 Durlach",
       "kind": "combined",
-      "hits": 398,
+      "hits": 399,
       "knownRanks": [
-        4,
-        2
+        2,
+        30
       ],
-      "known10": 1,
+      "known10": 0.5,
       "knownRR": 0.5
     },
     {
@@ -238,31 +238,31 @@
     {
       "q": "Aufsichtsrat Klinikum",
       "kind": "combined",
-      "hits": 118,
+      "hits": 145,
       "onTopic10": 0.5,
       "coverage": 1,
       "coverageCounts": "5/5",
       "knownRanks": [
-        2,
-        3
+        3,
+        1
       ],
       "known10": 1,
-      "knownRR": 0.5
+      "knownRR": 1
     },
     {
       "q": "Kita Weinbrennerplatz",
       "kind": "synonym",
       "hits": 36,
       "knownRanks": [
-        3
+        1
       ],
       "known10": 1,
-      "knownRR": 0.3333333333333333
+      "knownRR": 1
     },
     {
       "q": "ÖPNV Grötzingen",
       "kind": "synonym",
-      "hits": 234,
+      "hits": 241,
       "knownRanks": [
         2
       ],
@@ -293,7 +293,7 @@
     {
       "q": "Schwimmbad Grötzingen",
       "kind": "synonym",
-      "hits": 148,
+      "hits": 149,
       "knownRanks": [
         2,
         1
@@ -340,7 +340,7 @@
     {
       "q": "Flüchtlinge",
       "kind": "synonym",
-      "hits": 459,
+      "hits": 462,
       "onTopic10": 1,
       "coverage": 0.9878048780487805,
       "coverageCounts": "81/82"
@@ -372,7 +372,7 @@
     {
       "q": "Müll",
       "kind": "synonym",
-      "hits": 2336,
+      "hits": 2340,
       "onTopic10": 1,
       "coverage": 0.9766081871345029,
       "coverageCounts": "167/171"
@@ -380,7 +380,7 @@
     {
       "q": "Parkplatz",
       "kind": "synonym",
-      "hits": 1486,
+      "hits": 1488,
       "onTopic10": 1,
       "coverage": 0.9047619047619048,
       "coverageCounts": "114/126"
@@ -428,7 +428,7 @@
     {
       "q": "Ladesäulen Durlach",
       "kind": "synonym",
-      "hits": 80,
+      "hits": 81,
       "knownRanks": [
         1
       ],
@@ -470,12 +470,12 @@
     {
       "q": "Parkplatz Satzung",
       "kind": "synonym",
-      "hits": 403,
+      "hits": 472,
       "knownRanks": [
-        5
+        6
       ],
       "known10": 1,
-      "knownRR": 0.2
+      "knownRR": 0.16666666666666666
     }
   ]
 }

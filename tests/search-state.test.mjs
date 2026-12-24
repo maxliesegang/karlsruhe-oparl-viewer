@@ -226,3 +226,35 @@ test("freshness candidate day filters remain separate from the paper date range 
   assert.deepEqual(calls[0].filters.freshness, { any: ["2026-09-15"] });
   assert.deepEqual(calls[0].sort, { date: "desc" });
 });
+
+test("a text search first loads the chunks of longer words", async () => {
+  const calls = [];
+  const module = {
+    filters: async () => ({}),
+    preload: async (term) => void calls.push(term),
+    search: async () => {
+      calls.push("search");
+      return { results: [] };
+    },
+  };
+  await searchPapers(module, state({ q: "Klima am B-Plan 30" }));
+  const preloaded = calls.slice(0, calls.indexOf("search"));
+  assert.ok(preloaded.includes("klimas"));
+  assert.ok(preloaded.includes("planß"));
+  // Short words would load too much of the index.
+  assert.ok(!preloaded.some((term) => /^(am|b)/.test(term) && term.length < 4));
+  calls.length = 0;
+  await searchPapers(module, state({}));
+  assert.deepEqual(calls, ["search"]);
+});
+
+test("a failed preload does not fail the search", async () => {
+  const module = {
+    filters: async () => ({}),
+    preload: async () => {
+      throw new Error("offline");
+    },
+    search: async () => ({ results: [{ id: "a" }] }),
+  };
+  assert.equal((await searchPapers(module, state({ q: "Klima" }))).length, 1);
+});

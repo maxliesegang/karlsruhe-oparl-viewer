@@ -46,6 +46,8 @@ export interface PagefindModule {
     term: string | null,
     options?: PagefindSearchOptions,
   ) => Promise<PagefindSearchResponse>;
+  /** Loads the index chunks a search would need, without searching. */
+  preload?: (term: string) => Promise<unknown>;
   filters: () => Promise<Record<string, Record<string, number>>>;
   options?: (options: Record<string, unknown>) => Promise<void>;
 }
@@ -79,6 +81,39 @@ export async function loadPagefindModule(
   return modulePromise;
 }
 
+const LETTERS = [..."abcdefghijklmnopqrstuvwxyzäöüß"];
+/** Next letters, also after a linking "s" ("Verkehr-s-sicherheit"): so many
+ * compounds share it that they span several chunks of their own. */
+const CONTINUATIONS = [...LETTERS, ...LETTERS.map((letter) => `s${letter}`)];
+
+/**
+ * Loads the index chunks holding longer words that start with a typed word.
+ *
+ * Pagefind loads only the chunk whose range contains the term. Words that
+ * extend it but sit in a following chunk are silently missing: "Klima" found
+ * 1,109 papers, "Klimaschutz" alone 4,579. Preloading the word plus each
+ * possible continuation reaches those chunks; ones already loaded cost nothing.
+ * Words under three letters are skipped, they would pull in too much of the
+ * index. Remove this once https://github.com/Pagefind/pagefind/pull/1358 is
+ * released; `npm run test:search-completeness` tells whether that is safe.
+ */
+async function preloadLongerWords(
+  pagefind: PagefindModule,
+  term: string,
+): Promise<void> {
+  if (!pagefind.preload) return;
+  const words = new Set(
+    term.toLocaleLowerCase("de-DE").match(/\p{L}{3,}/gu) ?? [],
+  );
+  await Promise.all(
+    [...words].flatMap((word) =>
+      CONTINUATIONS.map((letters) => pagefind.preload!(word + letters)),
+    ),
+  ).catch(() => {
+    // Only completeness is at stake; the search itself reports real failures.
+  });
+}
+
 export async function searchPapers(
   pagefind: PagefindModule,
   state: SearchState,
@@ -105,6 +140,7 @@ export async function searchPapers(
   const term = exactReference ? null : state.q || null;
   const sort = effectiveSort(state);
   const variants = term ? expandQuery(term) : [];
+  if (term) await preloadLongerWords(pagefind, [term, ...variants].join(" "));
   if (term && variants.length)
     return searchExpanded(pagefind, [term, ...variants], filters, sort);
   const response = await pagefind.search(term, {

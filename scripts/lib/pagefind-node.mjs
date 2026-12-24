@@ -10,7 +10,28 @@ import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export async function loadNodePagefind(root = process.cwd()) {
+let fetchServesFiles = false;
+function serveFilesThroughFetch() {
+  if (fetchServesFiles) return;
+  fetchServesFiles = true;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) =>
+    String(url).startsWith("file:")
+      ? new Response(await readFile(new URL(url)))
+      : originalFetch(url, options);
+}
+
+let instances = 0;
+
+/**
+ * `fresh` returns a separate instance with no index chunks loaded, like a
+ * visitor's first search. Pagefind keeps loaded chunks, so on a shared
+ * instance earlier searches change what later ones find.
+ */
+export async function loadNodePagefind(
+  root = process.cwd(),
+  { fresh = false } = {},
+) {
   const entry = resolve(root, "dist/pagefind/pagefind.js");
   try {
     await access(entry);
@@ -20,13 +41,10 @@ export async function loadNodePagefind(root = process.cwd()) {
     );
   }
 
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url, options) =>
-    String(url).startsWith("file:")
-      ? new Response(await readFile(new URL(url)))
-      : originalFetch(url, options);
-
-  const pagefind = await import(pathToFileURL(entry).href);
+  serveFilesThroughFetch();
+  const pagefind = await import(
+    pathToFileURL(entry).href + (fresh ? `?instance=${++instances}` : "")
+  );
   const base = pathToFileURL(resolve(root, "dist") + "/").href;
   await pagefind.options({
     bundlePath: `${base}pagefind/`,

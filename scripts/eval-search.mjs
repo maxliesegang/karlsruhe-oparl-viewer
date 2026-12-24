@@ -2,6 +2,7 @@
  * Relevance eval for the paper search. Runs every judged query through
  * `searchPapers()`, the same path users get (recency blend included), against
  * the existing `dist/` index. Needs an index and the local data, not a build.
+ * Each query runs in a fresh Pagefind instance, like a visitor's first search.
  *
  *   npm run eval:search
  *   npm run eval:search -- --save scripts/search-eval-baseline.json
@@ -36,8 +37,9 @@ const { values: args } = parseArgs({
 const METRICS = ["onTopic10", "coverage", "known10", "knownRR"];
 const LABELS = ["on@10", "cover", "KI@10", "KI-RR"];
 
+// Shared instance for looking up ids only; every judged query gets a fresh one.
 const { pagefind } = await loadNodePagefind(root);
-if (args.ranking) await pagefind.options({ ranking: JSON.parse(args.ranking) });
+const ranking = args.ranking ? JSON.parse(args.ranking) : null;
 
 const { queries } = JSON.parse(
   await readFile(resolve(root, args.judgments), "utf8"),
@@ -79,8 +81,10 @@ async function pagefindId(key) {
 const problems = [];
 const rows = [];
 for (const { q, kind = "topic", onTopic, knownItems = [] } of queries) {
+  const { pagefind: session } = await loadNodePagefind(root, { fresh: true });
+  if (ranking) await session.options({ ranking });
   const results = await searchPapers(
-    pagefind,
+    session,
     parseSearchState(new URLSearchParams({ q })),
   );
   const position = new Map(
@@ -120,6 +124,7 @@ for (const { q, kind = "topic", onTopic, knownItems = [] } of queries) {
     row.knownRR = ranks.length ? 1 / Math.min(...ranks) : 0;
   }
   rows.push(row);
+  await session.destroy();
 }
 
 /** Means over the queries that define each metric. */
@@ -192,7 +197,6 @@ if (problems.length) {
 }
 
 if (args.save) {
-  const ranking = args.ranking ? JSON.parse(args.ranking) : null;
   await writeFile(
     resolve(root, args.save),
     JSON.stringify({ ranking, summary, rows }, null, 2) + "\n",

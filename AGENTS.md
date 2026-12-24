@@ -22,6 +22,7 @@ npm run preview           # preview built site
 npm run format            # Prettier
 npm test                  # node --test over tests/ — pure logic, no build needed
 npm run test:search-index # search contract checks against the existing dist/ index
+npm run test:search-completeness # a word must find every paper its longer forms find
 npm run eval:search       # search relevance eval against the existing dist/ index
 ```
 
@@ -60,7 +61,8 @@ Do **not** edit generated artifacts: `dist/`, `.astro/`, `node_modules/`.
   dispatch makes rebuilds follow the data. Scheduled and dispatched runs skip when
   the viewer/data revision pair was already deployed.
 - Uses explicit Node/npm/build/upload steps + `actions/deploy-pages@v5`
-- Deploy runs `npm test`, then `npm run build:quiet`, and verifies Pagefind plus an 850 MiB size budget
+- Deploy runs `npm test`, then `npm run build:quiet`, and verifies Pagefind, an 850 MiB size budget and
+  search completeness (`test:search-completeness`)
 - **Never commit `dist/`**
 
 ### Published Size Budget
