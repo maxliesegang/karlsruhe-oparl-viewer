@@ -25,7 +25,16 @@ const baseUrl = import.meta.env.BASE_URL;
 const pagefindSortAtt = `date:${calendarDate(paper.date) ? new Date(paper.date).toISOString() : "0000-01-01T00:00:00.000Z"}`;
 
 const { meeting, agendaItem } = status.highlight ?? {};
-const result = status.highlight ? getConsultationResult(status.highlight) : "";
+const recordedResult = status.highlight
+  ? getConsultationResult(status.highlight)
+  : "";
+/** Dropped when it only repeats the status word next to it. */
+const result =
+  recordedResult === "Kenntnisnahme" ||
+  recordedResult.toLocaleLowerCase("de-DE") ===
+    status.label.toLocaleLowerCase("de-DE")
+    ? ""
+    : recordedResult;
 const meetingUrl = buildMeetingUrl(baseUrl, meeting);
 const meetingSlot = formatMeetingSlot(
   meeting?.start,
@@ -50,7 +59,7 @@ const meetingSlot = formatMeetingSlot(
 
   <h1 class="detail-title">{paper.name}</h1>
 
-  {/* Status and its detail are one statement — "Entschieden" answers *what*
+  {/* Status and its detail are one statement — "Beschlossen" answers *what*
        and the rest answers *when and where* — so they share a single line
        instead of stacking a badge row above a detail row. The status word
        replaces the highlight's own label, which only ever paraphrased it.
@@ -128,9 +137,14 @@ const meetingSlot = formatMeetingSlot(
     text-decoration: underline;
   }
 
-  .tone-decided {
+  .tone-approved {
     background: var(--color-success-bg);
     color: var(--color-success);
+  }
+
+  .tone-rejected {
+    background: #fdecec;
+    color: var(--color-danger);
   }
 
   .tone-scheduled {

@@ -3,7 +3,7 @@ import { PLACEHOLDER_OFFICES } from "./paper-presentation.ts";
 /** Trim a repeated title and leading interface labels, without rewriting document prose. */
 export function excerptBodyStart(text: string, title: string): number {
   const leading =
-    /^(?:\s*(?:(?:Zum Inhalt springen|Inhalt springen|springen)\s+|(?:Entschieden|Beraten|Zusammenfassung|KI-generiert|Verlauf|Kernpunkte)(?:\s*[.·:]\s*|$)))+/i;
+    /^(?:\s*(?:(?:Zum Inhalt springen|Inhalt springen|springen)\s+|(?:Entschieden|Beschlossen|Teilweise beschlossen|Abgelehnt|Zurückgezogen|Erledigt|Zur Kenntnis genommen|Vertagt|Weiterverwiesen|Vorberaten|Beraten|Zur Beratung vorgesehen|Veröffentlicht|Zusammenfassung|KI-generiert|Verlauf|Kernpunkte)(?:\s*[.·:]\s*|$)))+/i;
   let start = text.match(leading)?.[0].length ?? 0;
   const words = (value: string) => [...value.matchAll(/[\p{L}\p{N}]+/gu)];
   const titleWords = words(title).map((word) =>

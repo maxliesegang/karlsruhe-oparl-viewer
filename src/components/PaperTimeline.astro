@@ -7,6 +7,7 @@ import {
 } from "../shared/paper-presentation";
 import {
   getConsultationResult,
+  isDecision,
   isUpcomingMeeting,
   orderConsultations,
 } from "../shared/paper-status";
@@ -61,7 +62,7 @@ const start = getPaperTimelineStart(
       const { consultation, meeting, agendaItem } = resolved;
       const meetingIsUpcoming = isUpcomingMeeting(meeting, now);
       const result = getConsultationResult(resolved);
-      const title = result ? "Entscheidung" : "Beratung";
+      const title = isDecision(resolved) ? "Entscheidung" : "Beratung";
       const meetingUrl = buildMeetingUrl(baseUrl, meeting);
       const meetingSlot = formatMeetingSlot(
         meeting?.start,
