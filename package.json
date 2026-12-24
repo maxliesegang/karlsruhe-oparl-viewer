@@ -24,13 +24,13 @@
     "eval:search": "node scripts/eval-search.mjs"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.7",
-    "astro": "^7.4.14",
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.5.3",
     "pagefind": "^1.6.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "prettier": "^3.10.2",
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2"
   }
 }
