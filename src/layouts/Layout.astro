@@ -110,11 +110,22 @@ const canonicalUrl = buildCanonicalUrl(Astro.url, Astro.site);
     --color-info-bg: #e6eefa;
     --shadow-card: 0 4px 6px rgba(0, 0, 0, 0.1);
     --radius: 8px;
-    --font-family: Arial, sans-serif;
+    --font-family:
+      system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    /* One width for the header, every page and the footer, so their edges line
+       up on large screens and stay put while navigating. */
+    --page-width: 1120px;
     /* The sticky site header's height. Anything that sticks or scrolls into
        view below it has to clear this, so it lives here rather than in
        `SiteNavigation.astro`, which only consumes it. */
     --site-header-height: 68px;
+  }
+
+  /* The header shrinks where it switches to the menu button. */
+  @media screen and (max-width: 920px) {
+    :root {
+      --site-header-height: 62px;
+    }
   }
 
   body {
@@ -178,15 +189,14 @@ const canonicalUrl = buildCanonicalUrl(Astro.url, Astro.site);
   }
 
   .page-header {
-    /* Scales down on phones, where a fixed 2.5rem single-word title like
-       "GemeinderatsRadar" is wider than the viewport. */
-    font-size: clamp(1.75rem, 1.25rem + 2.5vw, 2.5rem);
+    /* Same size and left edge as `.detail-title`, so the title does not jump
+       between list and detail pages. */
+    font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.05rem);
     line-height: 1.2;
     color: var(--color-text);
-    margin-bottom: 20px;
+    margin: 0 0 14px;
     font-family: var(--font-family);
     font-weight: bold;
-    text-align: center;
     text-wrap: balance;
     overflow-wrap: break-word;
   }
@@ -203,14 +213,16 @@ const canonicalUrl = buildCanonicalUrl(Astro.url, Astro.site);
 
   .section-heading {
     margin: 0 0 10px;
-    font-size: 1.35rem;
+    font-size: 1.2rem;
     font-weight: bold;
     color: var(--color-text);
+    /* Jump target; clears the sticky header and the card's padding. */
+    scroll-margin-top: calc(var(--site-header-height) + 28px);
   }
 
   /* Title block shared by the paper and meeting detail pages: left aligned,
-     capped at a readable measure, closed by the brand rule. Unlike the
-     centred `.page-header`, these titles are often full sentences. */
+     capped at a readable measure, closed by the brand rule. Unlike
+     `.page-header`, these titles are often full sentences. */
   .detail-header {
     padding-bottom: 14px;
     border-bottom: 3px solid var(--color-primary);
@@ -223,6 +235,14 @@ const canonicalUrl = buildCanonicalUrl(Astro.url, Astro.site);
     font-weight: bold;
     line-height: 1.2;
     text-wrap: balance;
+  }
+
+  /* The line under a page title: a count, a caveat, one sentence. */
+  .page-lead {
+    max-width: 68ch;
+    margin: -6px 0 16px;
+    color: var(--color-text-muted);
+    line-height: 1.5;
   }
 
   /* "Nothing here" lines: no results, nothing published, search unavailable. */

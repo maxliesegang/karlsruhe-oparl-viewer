@@ -25,13 +25,12 @@ const archiveUrl = buildMeetingArchiveUrl(baseUrl);
   pagefindIgnore
   navigationSection="meetings"
 >
-  <PageContainer width="medium">
-    <h1 class="page-header">Sitzungen</h1>
-    <MeetingViewTabs current="upcoming" />
-    <div class="page-intro" data-pagefind-ignore>
-      <p>Termine und öffentliche Tagesordnungen der Karlsruher Gremien.</p>
+  <PageContainer>
+    <div class="title-row" data-pagefind-ignore>
+      <h1 class="page-header">Sitzungen</h1>
       <CalendarSubscription />
     </div>
+    <MeetingViewTabs current="upcoming" />
 
     {meetings.length > 0 ? (
       <>
@@ -57,17 +56,16 @@ const archiveUrl = buildMeetingArchiveUrl(baseUrl);
 </Layout>
 
 <style>
-  .page-intro {
+  .title-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px 16px;
-    margin: 0 0 18px;
-    color: var(--color-text-muted);
+    gap: 8px 16px;
+    margin-bottom: 8px;
   }
 
-  .page-intro p {
+  .title-row .page-header {
     margin: 0;
   }
 </style>

@@ -25,9 +25,8 @@ const baseUrl = import.meta.env.BASE_URL;
   pagefindIgnore
   navigationSection="districts"
 >
-  <PageContainer class="stadtteile-page">
+  <PageContainer>
     <h1 class="page-header">Vorlagen nach Stadtteil</h1>
-    <p class="subtitle">{districtNames.length} Stadtteile mit Vorlagen</p>
     <StadtteilHint />
     <div class="stadtteile-grid">
       {districtNames.map((districtName) => (
@@ -37,7 +36,10 @@ const baseUrl = import.meta.env.BASE_URL;
         >
           <span class="stadtteil-name">{districtName}</span>
           <span class="stadtteil-count">
-            {paperCountsByDistrict.get(districtName) ?? 0} Vorlagen
+            {(paperCountsByDistrict.get(districtName) ?? 0).toLocaleString(
+              "de-DE",
+            )}{" "}
+            Vorlagen
           </span>
           {/* Ortschaften have their own council, whose sittings the district
               page links to. */}
@@ -51,23 +53,17 @@ const baseUrl = import.meta.env.BASE_URL;
 </Layout>
 
 <style>
-  .subtitle {
-    text-align: center;
-    color: var(--color-text-muted);
-    margin-bottom: 14px;
-  }
-
   .stadtteile-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
   }
 
   .stadtteil-card {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 18px 20px;
+    gap: 3px;
+    padding: 12px 14px;
     background: #fff;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
@@ -108,14 +104,9 @@ const baseUrl = import.meta.env.BASE_URL;
 
   /* Two columns on phones: 28 full-width cards were three screens of
      scrolling for a list of names. */
-  @media screen and (max-width: 768px) {
+  @media screen and (max-width: 600px) {
     .stadtteile-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .stadtteil-card {
-      padding: 12px 14px;
     }
 
     .stadtteil-name {

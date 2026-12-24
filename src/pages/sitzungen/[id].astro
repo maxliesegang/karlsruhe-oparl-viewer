@@ -14,7 +14,9 @@ import {
 import { getMeetingStaticPaths } from "../../shared/meeting-paths";
 import {
   formatDateLong,
+  formatDateShort,
   formatDateTime,
+  formatMeetingStart,
   getEffectiveMeetingEnd,
   hasPublishedMeetingEnd,
   getOParlEntityId,
@@ -74,7 +76,8 @@ const breadcrumbItems = [
         },
       ]
     : []),
-  { label: meetingName },
+  // The title follows right below; the date tells one sitting from the next.
+  { label: formatDateShort(meeting.start) || meetingName },
 ];
 const hasPublishedEnd = hasPublishedMeetingEnd(meeting.start, meeting.end);
 /** "3. November 2026 um 18:30–20:30 Uhr"; an end on a later day is spelled out. */
@@ -82,18 +85,22 @@ const endsSameDay =
   hasPublishedEnd &&
   formatDateLong(meeting.start) === formatDateLong(meeting.end);
 const meetingSlot = !hasPublishedEnd
-  ? `${formatDateTime(meeting.start)} Uhr`
+  ? formatMeetingStart(meeting.start)
   : endsSameDay
     ? `${formatDateTime(meeting.start)}–${formatMeetingDayAndTime(meeting.end).time} Uhr`
     : `${formatDateTime(meeting.start)} Uhr bis ${formatDateTime(meeting.end)} Uhr`;
 const organizationNames = organizations.map(
   (organization) => organization.name,
 );
-/* The committee row only earns its place when the title does not already
-   name it — "Sozialausschuss" under "Sozialausschuss" says nothing. */
-const showOrganizations =
-  organizationNames.length === 0 ||
-  getUnnamedOrganizations(meetingName, organizationNames).length > 0;
+/* Only what the title does not already name — "Sozialausschuss" under
+   "Sozialausschuss" says nothing. A place nobody entered will not follow once
+   the sitting is over, so only upcoming ones mention the gap. */
+const meetingDetails = [
+  getUnnamedOrganizations(meetingName, organizationNames).join(", "),
+  meeting.location?.description ||
+    (isPastMeeting ? "" : "Ort noch nicht veröffentlicht"),
+].filter(Boolean);
+const meetingDay = formatDateLong(meeting.start);
 const rawDocuments: { label: string; file: AuxiliaryFile }[] = [
   meeting.invitation && { label: "Einladung", file: meeting.invitation },
   meeting.resultsProtocol && {
@@ -146,41 +153,28 @@ const structuredData = {
 ---
 
 <Layout
-  title={meetingName}
+  title={meetingDay ? `${meetingName} am ${meetingDay}` : meetingName}
   description={metaDescription}
   structuredData={structuredData}
   pagefindIgnore
   navigationSection="meetings"
 >
-  <PageContainer width="medium">
+  <PageContainer>
     <Breadcrumbs items={breadcrumbItems} />
     <header class="detail-header">
       <h1 class="detail-title">{meetingName}</h1>
+      <p class="meeting-when">
+        <time datetime={meeting.start}>{meetingSlot}</time>
+      </p>
+      {meetingDetails.length > 0 && (
+        <p class="meeting-where">{meetingDetails.join(" · ")}</p>
+      )}
+      <MeetingActions
+        meetingId={meetingId}
+        committeeFeeds={committeeFeeds}
+        isPast={isPastMeeting}
+      />
     </header>
-
-    <section class="section-card meeting-key-info" data-pagefind-ignore>
-      <dl>
-        <div>
-          <dt>Termin</dt>
-          <dd>
-            <time datetime={meeting.start}>{meetingSlot}</time>
-          </dd>
-        </div>
-        <div>
-          <dt>Ort</dt>
-          <dd>
-            {meeting.location?.description || "Noch nicht veröffentlicht"}
-          </dd>
-        </div>
-        {showOrganizations && (
-          <div>
-            <dt>Gremium</dt>
-            <dd>{organizationNames.join(", ") || "Keine Angabe"}</dd>
-          </div>
-        )}
-      </dl>
-      <MeetingActions meetingId={meetingId} committeeFeeds={committeeFeeds} />
-    </section>
 
     <MeetingDigest
       meetingId={meetingId}
@@ -213,38 +207,20 @@ const structuredData = {
 </Layout>
 
 <style>
-  .meeting-key-info {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
+  .meeting-when,
+  .meeting-where {
+    margin: 6px 0 0;
+    line-height: 1.45;
   }
 
-  dl {
-    display: grid;
-    gap: 10px;
-    margin: 0;
+  .meeting-when {
+    font-size: 1.05rem;
+    font-weight: 600;
   }
 
-  dl div {
-    display: grid;
-    grid-template-columns: 90px 1fr;
-    align-items: baseline;
-    gap: 10px;
-  }
-
-  /* Same label style as the paper page's "Eckdaten". */
-  dt {
+  .meeting-where {
+    margin-top: 2px;
     color: var(--color-text-muted);
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-
-  dd {
-    margin: 0;
-    line-height: 1.5;
   }
 
   /* One bordered list of rows, like the related papers on the paper page. */
@@ -280,12 +256,5 @@ const structuredData = {
   .document-list small {
     color: var(--color-text-muted);
     font-size: 0.82rem;
-  }
-
-  @media screen and (max-width: 650px) {
-    .meeting-key-info {
-      align-items: stretch;
-      flex-direction: column;
-    }
   }
 </style>

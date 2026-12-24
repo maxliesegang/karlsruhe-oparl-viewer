@@ -24,7 +24,7 @@ const googleUrl = `https://calendar.google.com/calendar/r?cid=${encodeURICompone
     Kalender abonnieren
   </a>
   <details class="calendar-more" data-calendar-more>
-    <summary>Andere Kalender-Apps</summary>
+    <summary>Andere Apps</summary>
     <div class="calendar-more-panel">
       <a href={googleUrl} target="_blank" rel="noopener noreferrer">
         In Google Kalender öffnen
@@ -106,17 +106,17 @@ const googleUrl = `https://calendar.google.com/calendar/r?cid=${encodeURICompone
     gap: 7px;
     width: fit-content;
     padding: 8px 12px;
-    border: 1px solid var(--color-primary-hover);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    background: var(--color-primary);
-    color: var(--color-text);
+    background: #fff;
+    color: var(--color-link);
     font-size: 0.9rem;
     font-weight: 700;
     text-decoration: none;
   }
 
   .calendar-subscribe:hover {
-    background: var(--color-primary-hover);
+    background: var(--color-bg-hover);
   }
 
   .calendar-subscribe svg {
@@ -136,6 +136,7 @@ const googleUrl = `https://calendar.google.com/calendar/r?cid=${encodeURICompone
     display: inline-flex;
     align-items: center;
     gap: 7px;
+    padding: 9px 0;
     color: var(--color-link);
     font-size: 0.86rem;
     cursor: pointer;
@@ -168,7 +169,7 @@ const googleUrl = `https://calendar.google.com/calendar/r?cid=${encodeURICompone
     position: absolute;
     z-index: 20;
     top: calc(100% + 8px);
-    left: 0;
+    right: 0;
     display: grid;
     gap: 12px;
     width: min(26rem, calc(100vw - 32px));

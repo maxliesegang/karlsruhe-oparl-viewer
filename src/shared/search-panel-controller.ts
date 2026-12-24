@@ -189,7 +189,7 @@ export function initSearchPanel(): void {
   let timer: ReturnType<typeof setTimeout>,
     dateTimer: ReturnType<typeof setTimeout>,
     announceTimer: ReturnType<typeof setTimeout>;
-  const start = root.querySelector<HTMLElement>("[data-search-start]");
+  const start = root.querySelectorAll<HTMLElement>("[data-search-start]");
   // The index is ~800 KB, so it loads with the first search, not the page. A
   // failed import is forgotten by `loadPagefindModule`, so a retry starts over.
   const loadPagefind = () => loadPagefindModule(root.dataset.baseUrl ?? "/");
@@ -324,9 +324,9 @@ export function initSearchPanel(): void {
     dateError.hidden = !invalid;
     renderChips();
     // Entry points for browsing; they give way once there is a search.
-    if (start)
-      start.hidden =
-        Boolean(state.q || state.sort) || filterFields.some(userSet);
+    const searching =
+      Boolean(state.q || state.sort) || filterFields.some(userSet);
+    for (const element of start) element.hidden = searching;
     root.querySelector<HTMLElement>("[data-reset-row]")!.hidden =
       !state.sort && !filterFields.some(userSet);
     syncSave();

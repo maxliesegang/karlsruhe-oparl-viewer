@@ -47,7 +47,8 @@ const linkedFacts: {
   links: { name: string; href?: string }[];
 }[] = [
   {
-    term: `Antragstellende Fraktion${submitters.length === 1 ? "" : "en"}`,
+    term:
+      submitters.length === 1 ? "Antrag von Fraktion" : "Antrag von Fraktionen",
     meta: "paper-submitters",
     links: submitters.map(({ factionId, name }) => ({
       name,
@@ -147,23 +148,27 @@ const linkedFacts: {
 </section>
 
 <style>
+  /* Label and value side by side: stacked, eight facts filled a screen. */
   .facts {
     margin: 0;
     display: grid;
-    gap: 12px;
+    grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px 14px;
   }
 
   dt {
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: 0.85rem;
+    line-height: 1.4;
     color: var(--color-text-muted);
+    hyphens: auto;
   }
 
   dd {
-    margin: 3px 0 0;
-    line-height: 1.5;
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
   }
 
   .fact-reference {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  getResultTone,
   derivePaperStatus,
   isDecision,
   PAPER_STATUS_LABELS,
@@ -104,4 +105,11 @@ test("the help page explains exactly the labels in use", () => {
     Object.keys(STATUS_EXPLANATIONS).sort(),
     [...PAPER_STATUS_LABELS].sort(),
   );
+});
+
+test("agenda results are coloured by their wording", () => {
+  assert.equal(getResultTone("einstimmig beschlossen"), "approved");
+  assert.equal(getResultTone("mehrheitlich abgelehnt"), "rejected");
+  assert.equal(getResultTone("vertagt"), "discussed");
+  assert.equal(getResultTone("unbekannter Wortlaut"), "discussed");
 });

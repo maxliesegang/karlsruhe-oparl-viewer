@@ -143,8 +143,11 @@ const selectFilters = getMeetingSelectFilters(variant);
 </script>
 
 <style>
+  /* Wide screens fit the body types and the toolbar on one row. */
   .meeting-filters {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
     margin: 0 0 20px;
   }
@@ -183,6 +186,7 @@ const selectFilters = getMeetingSelectFilters(variant);
   }
 
   .meeting-toolbar {
+    flex: 1 1 14rem;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -286,6 +290,8 @@ const selectFilters = getMeetingSelectFilters(variant);
   }
 
   .meeting-filter-panel {
+    flex-basis: 100%;
+    box-sizing: border-box;
     padding: 16px 18px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
@@ -345,7 +351,24 @@ const selectFilters = getMeetingSelectFilters(variant);
     cursor: pointer;
   }
 
-  @media screen and (max-width: 540px) {
+  @media screen and (max-width: 600px) {
+    /* One line to swipe through instead of two or three rows. The padding
+       keeps the focus ring from being clipped. */
+    .segmented-control {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      min-width: 0;
+      margin: -6px;
+      padding: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      mask-image: linear-gradient(to right, #000 88%, transparent);
+    }
+
+    .segmented-control-option {
+      flex-shrink: 0;
+    }
+
     .meeting-active-filters {
       order: 3;
       flex-basis: 100%;

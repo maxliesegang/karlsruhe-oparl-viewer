@@ -8,13 +8,17 @@ import {
   ALL_UPDATES_FEED_URL,
   getSyndicationFeedLabel,
 } from "../shared/syndication-feeds";
+import type { SyndicationFeed } from "../shared/types";
 
+/** A few committees reach the index without a name, only as a number. */
+const hasName = (feed: SyndicationFeed) =>
+  !/^\d+$/.test(getSyndicationFeedLabel(feed));
 const { committeeFeeds, districtFeeds } = await loadSyndicationFeedCatalog();
 const feedGroups = [
   {
     id: "committee-feeds",
     heading: "Nach Gremium",
-    feeds: committeeFeeds,
+    feeds: committeeFeeds.filter(hasName),
   },
   {
     id: "district-feeds",
@@ -29,9 +33,9 @@ const feedGroups = [
   description="Sitzungskalender zum Abonnieren und RSS-Feeds für neue und geänderte Tagesordnungspunkte – nach Gremium oder Stadtteil."
   pagefindIgnore
 >
-  <PageContainer width="search">
+  <PageContainer>
     <h1 class="page-header">Aktualisierungen abonnieren</h1>
-    <p class="intro">
+    <p class="page-lead">
       Neue und geänderte Tagesordnungspunkte automatisch in einem Feedreader
       verfolgen. Die Feeds aktualisieren sich, sobald neue Daten veröffentlicht
       werden.
@@ -65,8 +69,11 @@ const feedGroups = [
         <ul class="feed-list">
           {group.feeds.map((feed) => (
             <li>
-              <span>{getSyndicationFeedLabel(feed)}</span>
-              <FeedSubscriptionLink href={feed.url} />
+              <FeedSubscriptionLink
+                href={feed.url}
+                label={getSyndicationFeedLabel(feed)}
+                compact
+              />
             </li>
           ))}
         </ul>
@@ -76,14 +83,6 @@ const feedGroups = [
 </Layout>
 
 <style>
-  .intro {
-    max-width: 68ch;
-    margin: 0 auto 24px;
-    color: var(--color-text-muted);
-    line-height: 1.55;
-    text-align: center;
-  }
-
   .feed-section {
     margin-top: 28px;
   }
@@ -93,6 +92,12 @@ const feedGroups = [
     font-size: 1.35rem;
   }
 
+  /* Here the link sits at the left edge, so its panel opens to the right. */
+  .feed-section :global(.calendar-more-panel) {
+    right: auto;
+    left: 0;
+  }
+
   .section-intro {
     max-width: 68ch;
     margin: 0 0 12px;
@@ -100,41 +105,27 @@ const feedGroups = [
     line-height: 1.55;
   }
 
+  /* The name is the link. A button per row said the same words 45 times. */
   .feed-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 0 24px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .feed-list li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    display: grid;
     min-width: 0;
-    padding: 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: #fff;
+    border-bottom: 1px solid var(--color-border);
   }
 
-  .feed-list li > span {
-    min-width: 0;
-    font-weight: 700;
+  .feed-list :global(.feed-subscription-link) {
+    width: auto;
+    gap: 9px;
+    padding: 11px 0;
+    line-height: 1.35;
     overflow-wrap: anywhere;
-  }
-
-  @media screen and (max-width: 520px) {
-    .feed-list {
-      grid-template-columns: 1fr;
-    }
-
-    .feed-list li {
-      align-items: flex-start;
-      flex-direction: column;
-    }
   }
 </style>

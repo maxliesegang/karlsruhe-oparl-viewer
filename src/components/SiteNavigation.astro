@@ -139,7 +139,7 @@ function itemUrl(item: NavigationItem): string {
     display: flex;
     align-items: center;
     gap: 28px;
-    max-width: 1400px;
+    max-width: var(--page-width);
     min-height: var(--site-header-height);
     margin: 0 auto;
     padding: 0 20px;
@@ -247,7 +247,6 @@ function itemUrl(item: NavigationItem): string {
   @media screen and (max-width: 920px) {
     .nav-container {
       justify-content: space-between;
-      min-height: 62px;
     }
 
     .menu-button {
@@ -279,7 +278,7 @@ function itemUrl(item: NavigationItem): string {
 
     .site-menu {
       position: fixed;
-      top: 62px;
+      top: var(--site-header-height);
       right: 0;
       bottom: 0;
       display: block;

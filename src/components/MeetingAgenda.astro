@@ -1,5 +1,6 @@
 ---
 import type { ResolvedAgendaItem } from "../shared/types";
+import { getResultTone } from "../shared/paper-status";
 import { buildPaperDetailUrl } from "../shared/utils";
 
 interface Props {
@@ -32,9 +33,18 @@ const baseUrl = import.meta.env.BASE_URL;
             ) : (
               <strong>{agendaItem.name}</strong>
             )}
-            {paper && <span class="paper-reference">{paper.reference}</span>}
-            {agendaItem.result && (
-              <span class="agenda-result">Ergebnis: {agendaItem.result}</span>
+            {(agendaItem.result || paper) && (
+              <p class="agenda-meta">
+                {agendaItem.result && (
+                  <span
+                    class={`agenda-result tone-${getResultTone(agendaItem.result)}`}
+                  >
+                    <span class="visually-hidden">Ergebnis: </span>
+                    {agendaItem.result}
+                  </span>
+                )}
+                {paper && <span>{paper.reference}</span>}
+              </p>
             )}
           </div>
         </li>
@@ -60,7 +70,7 @@ const baseUrl = import.meta.env.BASE_URL;
     display: grid;
     grid-template-columns: minmax(72px, auto) 1fr;
     gap: 14px;
-    padding: 14px 0;
+    padding: 11px 0;
     border-bottom: 1px solid var(--color-border);
   }
 
@@ -76,13 +86,17 @@ const baseUrl = import.meta.env.BASE_URL;
 
   .agenda-content {
     display: grid;
-    gap: 5px;
+    gap: 3px;
     line-height: 1.45;
+    /* Statute names are single words longer than a small phone is wide. */
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 18 6 6;
   }
 
   .agenda-content a {
     color: var(--color-link);
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: none;
   }
 
@@ -90,8 +104,29 @@ const baseUrl = import.meta.env.BASE_URL;
     text-decoration: underline;
   }
 
-  .paper-reference,
-  .agenda-result,
+  /* The recorded wording carries the result; colour only repeats it. */
+  .agenda-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .agenda-result {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .agenda-result.tone-approved {
+    color: var(--color-success);
+  }
+
+  .agenda-result.tone-rejected {
+    color: var(--color-danger);
+  }
+
+  .agenda-meta,
   .empty-agenda {
     color: var(--color-text-muted);
     font-size: 0.9rem;
@@ -107,7 +142,7 @@ const baseUrl = import.meta.env.BASE_URL;
   @media screen and (max-width: 600px) {
     .agenda-item {
       grid-template-columns: 1fr;
-      gap: 5px;
+      gap: 2px;
     }
   }
 </style>

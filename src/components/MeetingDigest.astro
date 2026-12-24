@@ -32,28 +32,32 @@ const leads = selectMeetingDigestLeads({ knownLeads, isUpcoming: !isPast });
     data-pagefind-ignore
     hidden
   >
-    <div class="digest-header">
-      <h2 class="section-heading" id="meeting-digest">
-        {isPast ? "Vorschau vor der Sitzung" : "Vorschau zur Sitzung"}
-      </h2>
-      <span class="digest-badge" data-meeting-digest-badge>
-        KI-generiert
-      </span>
-    </div>
+    {/* After the sitting the agenda below carries the results, so the preview
+        folds away; before it, it is the reason to open the page. */}
+    <details open={!isPast}>
+      <summary class="digest-header">
+        <h2 class="section-heading" id="meeting-digest">
+          {isPast ? "Vorschau vor der Sitzung" : "Vorschau zur Sitzung"}
+        </h2>
+        <span class="digest-badge" data-meeting-digest-badge>
+          KI-generiert
+        </span>
+      </summary>
 
-    <p class="digest-overview" data-meeting-digest-overview />
+      <p class="digest-overview" data-meeting-digest-overview />
 
-    <h3 class="digest-points-heading" data-meeting-digest-points-heading>
-      Schwerpunkte
-    </h3>
-    <ul class="digest-points" data-meeting-digest-points />
+      <h3 class="digest-points-heading" data-meeting-digest-points-heading>
+        Schwerpunkte
+      </h3>
+      <ul class="digest-points" data-meeting-digest-points />
 
-    <p class="digest-note">
-      <span class="digest-note-icon" aria-hidden="true">
-        ⚠︎
-      </span>
-      <span data-meeting-digest-note />
-    </p>
+      <p class="digest-note">
+        <span class="digest-note-icon" aria-hidden="true">
+          ⚠︎
+        </span>
+        <span data-meeting-digest-note />
+      </p>
+    </details>
   </section>
 )}
 
@@ -67,9 +71,34 @@ const leads = selectMeetingDigestLeads({ knownLeads, isUpcoming: !isPast });
 
   .digest-header {
     display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
+    /* The whole height of the folded card opens it. */
+    margin-block: -10px;
+    padding-block: 10px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .digest-header::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Same caret as the "Änderungshistorie" card on the paper page. */
+  .digest-header::before {
+    content: "";
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    margin: -2px 0 0 2px;
+    border-right: 2px solid var(--color-text-muted);
+    border-bottom: 2px solid var(--color-text-muted);
+    transform: rotate(-45deg);
+  }
+
+  details[open] > .digest-header::before {
+    margin-top: -4px;
+    transform: rotate(45deg);
   }
 
   .digest-header .section-heading {
@@ -77,6 +106,7 @@ const leads = selectMeetingDigestLeads({ knownLeads, isUpcoming: !isPast });
   }
 
   .digest-badge {
+    flex-shrink: 0;
     font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -86,6 +116,20 @@ const leads = selectMeetingDigestLeads({ knownLeads, isUpcoming: !isPast });
     border-radius: 999px;
     padding: 3px 9px;
     cursor: help;
+  }
+
+  /* The badge goes below the title instead of squeezing it. */
+  @media screen and (max-width: 480px) {
+    .digest-header {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 6px 10px;
+    }
+
+    .digest-badge {
+      grid-column: 2;
+      width: fit-content;
+    }
   }
 
   .digest-overview {
@@ -122,9 +166,9 @@ const leads = selectMeetingDigestLeads({ knownLeads, isUpcoming: !isPast });
   }
 
   .digest-points :global(li) {
-    padding: 9px 11px;
-    border-radius: var(--radius);
-    background: var(--color-bg-card);
+    max-width: 80ch;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border);
     line-height: 1.5;
   }
 

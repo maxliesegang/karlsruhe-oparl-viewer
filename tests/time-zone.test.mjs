@@ -5,8 +5,13 @@ import test from "node:test";
 // developer machine that happens to run in German time.
 process.env.TZ = "UTC";
 
-const { formatDateLong, formatDateShort, formatDateTime, formatMonthLong } =
-  await import("../src/shared/utils.ts");
+const {
+  formatDateLong,
+  formatDateShort,
+  formatDateTime,
+  formatMeetingStart,
+  formatMonthLong,
+} = await import("../src/shared/utils.ts");
 const { formatMeetingDayAndTime, groupMeetingsByMonth } =
   await import("../src/shared/meeting-presentation.ts");
 const { getMeetingMonth, getMeetingYear } =
@@ -37,4 +42,12 @@ test("a local midnight stays on its own day, month and year", () => {
     groupMeetingsByMonth([{ start }]).map(({ key, label }) => [key, label]),
     [["2027-01", "Januar 2027"]],
   );
+});
+
+test("a sitting entered at midnight has a day but no time", () => {
+  const midnight = "2027-02-19T00:00:00+01:00";
+  assert.equal(formatMeetingDayAndTime(midnight).time, "");
+  assert.equal(formatMeetingStart(midnight), "19. Februar 2027");
+  assert.match(formatMeetingStart("2027-02-19T16:30:00+01:00"), /16:30 Uhr$/);
+  assert.equal(formatMeetingStart(undefined), "");
 });

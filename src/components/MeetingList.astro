@@ -104,7 +104,7 @@ const groups = groupMeetingsByMonth(meetings);
 <style>
   .meeting-months {
     display: grid;
-    gap: 22px;
+    gap: 14px;
   }
 
   /* `display: grid` would otherwise beat the `hidden` the controller sets. */
@@ -113,8 +113,14 @@ const groups = groupMeetingsByMonth(meetings);
     display: none;
   }
 
+  /* Stays under the site header, so a long list always says which month. */
   .meeting-month-heading {
-    margin: 0 0 8px;
+    position: sticky;
+    top: var(--site-header-height);
+    z-index: 5;
+    margin: 0;
+    padding: 8px 0;
+    background: #fff;
     color: var(--color-text-muted);
     font-size: 0.8rem;
     font-weight: 700;

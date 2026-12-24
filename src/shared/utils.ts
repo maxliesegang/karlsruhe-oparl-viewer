@@ -163,6 +163,27 @@ export function formatDateTime(date: string | undefined): string {
   return timestamp === undefined ? "" : DATE_TIME_FORMATTER.format(timestamp);
 }
 
+const TIME_FORMATTER = new Intl.DateTimeFormat("de-DE", {
+  timeZone: COUNCIL_TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** The RIS enters midnight for a sitting whose time is not set yet. */
+export function hasPublishedTime(date: string | undefined): boolean {
+  const timestamp = getDateTimestamp(date);
+  return (
+    timestamp !== undefined && TIME_FORMATTER.format(timestamp) !== "00:00"
+  );
+}
+
+/** "3. November 2026 um 18:30 Uhr", or just the day when no time is known. */
+export function formatMeetingStart(start: string | undefined): string {
+  return hasPublishedTime(start)
+    ? `${formatDateTime(start)} Uhr`
+    : formatDateLong(start);
+}
+
 /**
  * The "when" of a meeting slot as one line — date and time, then whatever
  * further details the caller has ("TOP 5", the consultation role). Both the
@@ -173,10 +194,7 @@ export function formatMeetingSlot(
   start: string | undefined,
   ...details: (string | undefined)[]
 ): string {
-  const startedAt = formatDateTime(start);
-  return [startedAt && `${startedAt} Uhr`, ...details]
-    .filter(Boolean)
-    .join(" · ");
+  return [formatMeetingStart(start), ...details].filter(Boolean).join(" · ");
 }
 
 /** "TOP 5", or an empty string when the agenda item is unnumbered. */

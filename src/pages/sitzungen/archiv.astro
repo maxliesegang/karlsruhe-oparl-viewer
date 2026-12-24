@@ -3,8 +3,7 @@ import Layout from "../../layouts/Layout.astro";
 import PageContainer from "../../components/PageContainer.astro";
 import MeetingViewTabs from "../../components/MeetingViewTabs.astro";
 import { formatMeetingName } from "../../shared/meeting-presentation";
-import { getPastMeetings, loadOrganizations } from "../../shared/data";
-import { buildMeetingFilterModel } from "../../shared/meeting-filters";
+import { getPastMeetings } from "../../shared/data";
 import {
   buildMeetingArchiveYears,
   buildMeetingArchiveYearUrl,
@@ -16,23 +15,12 @@ import {
 } from "../../shared/utils";
 
 /** How many of the most recent meetings the overview previews. */
-const RECENT_MEETING_COUNT = 8;
+const RECENT_MEETING_COUNT = 6;
 
-const [pastMeetings, organizationsById] = await Promise.all([
-  getPastMeetings(),
-  loadOrganizations(),
-]);
+const pastMeetings = await getPastMeetings();
 const archiveYears = buildMeetingArchiveYears(pastMeetings);
 const recentMeetings = pastMeetings.slice(0, RECENT_MEETING_COUNT);
-const { valuesById } = buildMeetingFilterModel(
-  recentMeetings,
-  organizationsById,
-);
 const baseUrl = import.meta.env.BASE_URL;
-const maximumYearCount = Math.max(
-  1,
-  ...archiveYears.map((entry) => entry.count),
-);
 ---
 
 <Layout
@@ -41,40 +29,13 @@ const maximumYearCount = Math.max(
   pagefindIgnore
   navigationSection="meetings"
 >
-  <PageContainer width="medium">
+  <PageContainer>
     <h1 class="page-header">Sitzungen</h1>
     <MeetingViewTabs current="archive" />
-    <div class="page-intro" data-pagefind-ignore>
-      <p>
-        {pastMeetings.length} vergangene Sitzungen mit Tagesordnung, Unterlagen
-        und – wo veröffentlicht – Protokoll. Wählen Sie ein Jahr; dort lässt
-        sich nach Gremium, Ortschaft und Monat filtern.
-      </p>
-    </div>
-
-    <h2 class="section-header">Nach Jahr</h2>
-    <ul class="year-grid" data-pagefind-ignore>
-      {archiveYears.map((entry) => (
-        <li>
-          <a
-            class="year-card"
-            href={buildMeetingArchiveYearUrl(baseUrl, entry.year)}
-          >
-            <span class="year-label">{entry.year}</span>
-            <span class="year-count">{entry.count} Sitzungen</span>
-            <span
-              class="year-bar"
-              style={`--fill: ${Math.round((entry.count / maximumYearCount) * 100)}%`}
-              aria-hidden="true"
-            />
-          </a>
-        </li>
-      ))}
-    </ul>
 
     {recentMeetings.length > 0 && (
       <>
-        <h2 class="section-header">Zuletzt getagt</h2>
+        <h2 class="section-header">Letzte Sitzungen</h2>
         <ul class="recent-list" data-pagefind-ignore>
           {recentMeetings.map((meeting) => {
             const id = getOParlEntityId(meeting.id);
@@ -86,30 +47,35 @@ const maximumYearCount = Math.max(
                 <a href={buildMeetingDetailUrl(baseUrl, id)}>
                   {formatMeetingName(meeting.name)}
                 </a>
-                <span class="recent-organization">
-                  {valuesById[meeting.id]?.organizationLabel}
-                </span>
               </li>
             );
           })}
         </ul>
       </>
     )}
+
+    <h2 class="section-header">Nach Jahr</h2>
+    <ul class="year-grid" data-pagefind-ignore>
+      {archiveYears.map((entry) => (
+        <li>
+          <a
+            class="year-card"
+            href={buildMeetingArchiveYearUrl(baseUrl, entry.year)}
+          >
+            <span class="year-label">{entry.year}</span>
+            <span class="year-count">
+              {entry.count} {entry.count === 1 ? "Sitzung" : "Sitzungen"}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
   </PageContainer>
 </Layout>
 
 <style>
-  .page-intro {
-    margin: 0 auto 20px;
-    color: var(--color-text-muted);
-  }
-
-  .page-intro p {
-    margin: 0;
-  }
-
   .section-header {
-    margin: 28px 0 12px;
+    margin: 24px 0 10px;
     font-size: 1.05rem;
   }
 
@@ -118,14 +84,14 @@ const maximumYearCount = Math.max(
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     gap: 10px;
   }
 
   .year-card {
     display: grid;
-    gap: 4px;
-    padding: 12px 14px;
+    gap: 2px;
+    padding: 10px 12px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     background: #fff;
@@ -149,24 +115,7 @@ const maximumYearCount = Math.max(
 
   .year-count {
     color: var(--color-text-muted);
-    font-size: 0.82rem;
-  }
-
-  /* A bar instead of a chart: relative volume per year, no extra markup. */
-  .year-bar {
-    display: block;
-    height: 4px;
-    border-radius: 999px;
-    background: var(--color-border);
-  }
-
-  .year-bar::before {
-    content: "";
-    display: block;
-    width: var(--fill);
-    height: 100%;
-    border-radius: 999px;
-    background: var(--color-link);
+    font-size: 0.76rem;
   }
 
   .recent-list {
@@ -178,16 +127,15 @@ const maximumYearCount = Math.max(
   }
 
   .recent-list li {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr);
     align-items: baseline;
-    gap: 4px 10px;
+    gap: 10px;
     padding: 8px 0;
     border-bottom: 1px solid var(--color-border);
   }
 
   .recent-date {
-    min-width: 6.5em;
     color: var(--color-text-muted);
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
@@ -200,10 +148,5 @@ const maximumYearCount = Math.max(
 
   .recent-list a:hover {
     text-decoration: underline;
-  }
-
-  .recent-organization {
-    color: var(--color-text-muted);
-    font-size: 0.82rem;
   }
 </style>

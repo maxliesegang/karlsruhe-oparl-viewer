@@ -4,36 +4,36 @@ Reusable UI components. Prefer extending existing components over creating new o
 
 ## Component Catalog
 
-| Component                    | Role                                                                |
-| ---------------------------- | ------------------------------------------------------------------- |
-| `SiteNavigation.astro`       | Top nav — desktop/mobile + overlay                                  |
-| `SiteFooter.astro`           | Site context and external data/source links                         |
-| `SiteHint.astro`             | Dismissible corner hint, text rotates from `shared/site-hints.ts`   |
-| `Breadcrumbs.astro`          | Canonical hierarchy on detail and scoped list pages                 |
-| `PageContainer.astro`        | Shared max-width wrapper (`width`: wide · narrow · medium · search) |
-| `PaperListPage.astro`        | Reusable list-page skeleton (title + intro slot + list)             |
-| `FilterSelect.astro`         | Reusable dropdown for a single filter; optional described `hint`    |
-| `MeetingFilters.astro`       | Meeting-specific filter controls and status (`variant` aware)       |
-| `MeetingList.astro`          | Month-grouped meeting rows for the upcoming list and the archive    |
-| `MeetingViewTabs.astro`      | Switches between upcoming meetings and the archive                  |
-| `MeetingActions.astro`       | Single-event calendar download and committee feed links             |
-| `SearchPanel.astro`          | Pagefind search box + rich result cards (custom UI)                 |
-| `FeedSubscriptionLink.astro` | Shared link to an external update feed                              |
-| `LegacyRedirectPage.astro`   | Noindex redirect shell for legacy routes                            |
-| `PaperHeader.astro`          | Detail-page title block: reference, type, date, title, status bar   |
-| `PaperFacts.astro`           | "Eckdaten" sidebar card — modified, bodies, submitters, districts   |
-| `PaperSummary.astro`         | LLM summary + key points, one per full-width row; only if present   |
-| `AuxiliaryFiles.astro`       | File attachments + linkable full-screen text reader — detail page   |
-| `StadtteilHint.astro`        | One-line, expandable classifier caveat — district pages             |
-| `MeetingDigest.astro`        | Generated sitting preview — shell only, filled at runtime           |
-| `MeetingAgenda.astro`        | Public agenda with links to matching papers                         |
-| `InfoPage.astro`             | Prose shell for `/so-funktionierts` and `/ueber`                    |
-| `ShareButton.astro`          | Share sheet on touch, copy link elsewhere (canonical URL)           |
-| `HomeHighlights.astro`       | Home entry points: topics, latest decisions, next agendas           |
-| `SearchResultCard.astro`     | Prerendered result card, twin of the controller's `card()`          |
-| `PaperVotes.astro`           | Council roll calls: totals, table by group — only if present        |
-| `PaperTimeline.astro`        | Paper lifecycle, consultations, and decisions                       |
-| `RelatedPapers.astro`        | Procedural links + collapsed topical recommendations                |
+| Component                    | Role                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `SiteNavigation.astro`       | Top nav — desktop/mobile + overlay                                       |
+| `SiteFooter.astro`           | Site context and external data/source links                              |
+| `SiteHint.astro`             | Dismissible corner hint, text rotates from `shared/site-hints.ts`        |
+| `Breadcrumbs.astro`          | Canonical hierarchy on detail and scoped list pages                      |
+| `PageContainer.astro`        | Shared max-width wrapper; `--page-width` also sets the header and footer |
+| `PaperListPage.astro`        | Reusable list-page skeleton (title + intro slot + list)                  |
+| `FilterSelect.astro`         | Reusable dropdown for a single filter; optional described `hint`         |
+| `MeetingFilters.astro`       | Meeting-specific filter controls and status (`variant` aware)            |
+| `MeetingList.astro`          | Month-grouped meeting rows for the upcoming list and the archive         |
+| `MeetingViewTabs.astro`      | Switches between upcoming meetings and the archive                       |
+| `MeetingActions.astro`       | Single-event calendar download and committee feed links                  |
+| `SearchPanel.astro`          | Pagefind search box + rich result cards (custom UI)                      |
+| `FeedSubscriptionLink.astro` | Shared link to an external update feed                                   |
+| `LegacyRedirectPage.astro`   | Noindex redirect shell for legacy routes                                 |
+| `PaperHeader.astro`          | Detail-page title block: reference, type, date, title, status bar        |
+| `PaperFacts.astro`           | "Eckdaten" sidebar card — modified, bodies, submitters, districts        |
+| `PaperSummary.astro`         | LLM summary + key points, one per full-width row; only if present        |
+| `AuxiliaryFiles.astro`       | File attachments + linkable full-screen text reader — detail page        |
+| `StadtteilHint.astro`        | One-line, expandable classifier caveat — district pages                  |
+| `MeetingDigest.astro`        | Generated sitting preview — shell only, filled at runtime                |
+| `MeetingAgenda.astro`        | Public agenda with links to matching papers                              |
+| `InfoPage.astro`             | Prose shell for `/so-funktionierts` and `/ueber`                         |
+| `ShareButton.astro`          | Share sheet on touch, copy link elsewhere (canonical URL)                |
+| `HomeHighlights.astro`       | Home entry points: latest decisions, next agendas                        |
+| `SearchResultCard.astro`     | Prerendered result card, twin of the controller's `card()`               |
+| `PaperVotes.astro`           | Council roll calls: totals, table by group — only if present             |
+| `PaperTimeline.astro`        | Paper lifecycle, consultations, and decisions                            |
+| `RelatedPapers.astro`        | Procedural links + collapsed topical recommendations                     |
 
 ## Reuse Rules
 
@@ -145,6 +145,11 @@ in `buildMeetingFilterModel`, an attribute on the card, and a branch in
 - Detail pages emit categorical/date filters and a numeric `changed` rank from
   the canonical paper inventory. These carry no searchable text.
 
+**Toolbar and start content** — the toolbar holds what to look for (filter,
+chips, save); sort sits beside the result count because it orders the list.
+Everything marked `data-search-start` (the `topics` and `start` slots) is hidden
+by the controller once a search or filter is active.
+
 **Extracted file text — indexed at build, fetched at runtime**
 
 `AuxiliaryFiles.astro` renders each attachment's full extracted PDF text. That
@@ -213,6 +218,19 @@ why an absent preview must leave no empty card behind.
   document from another site and must never be parsed as HTML
 - Any rule that sets `display` on a container the loader hides needs a matching
   `[hidden]` rule — `display` beats the `hidden` attribute
+
+**Page density**
+
+- Titles are left-aligned: `.page-header` on lists, `.detail-header` on details,
+  `.page-lead` for the one line below. Do not centre page content
+- One yellow button per view at most; every other action is an outlined button
+  or a link
+- Rows of the same action (feeds) link the name instead of repeating a button
+- Leave out facts that are missing or already in the title. A meeting entered at
+  midnight has no published time: use `formatMeetingStart` / `hasPublishedTime`
+- The preview of a past sitting is folded; its agenda carries the results
+- The paper page's section nav shows below 60rem only, where the sidebar stacks
+  last. Its ids are the section headings' ids
 
 **Internal links**
 

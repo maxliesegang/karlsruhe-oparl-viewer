@@ -1,5 +1,6 @@
 import { COUNCIL_TIME_ZONE } from "./constants.ts";
 import { getMeetingMonth, getMeetingYear } from "./meeting-archive.ts";
+import { hasPublishedTime } from "./utils.ts";
 
 /**
  * How meetings are named and grouped on the page. Kept off the data layer, like
@@ -98,7 +99,10 @@ const TIME_FORMATTER = new Intl.DateTimeFormat("de-DE", {
   minute: "2-digit",
 });
 
-/** "Di., 3. Nov." and "18:30" — the month heading carries the year. */
+/**
+ * "Di., 3. Nov." and "18:30" — the month heading carries the year. The time is
+ * empty when only the day is known.
+ */
 export function formatMeetingDayAndTime(start: string | undefined): {
   day: string;
   time: string;
@@ -107,7 +111,7 @@ export function formatMeetingDayAndTime(start: string | undefined): {
   if (Number.isNaN(timestamp)) return { day: "", time: "" };
   return {
     day: DAY_FORMATTER.format(timestamp),
-    time: TIME_FORMATTER.format(timestamp),
+    time: hasPublishedTime(start) ? TIME_FORMATTER.format(timestamp) : "",
   };
 }
 

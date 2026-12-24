@@ -165,16 +165,14 @@ const provenance = [summary?.model, summary?.promptVersion, summary?.provider]
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: 8px;
+    gap: 12px;
   }
 
   .summary-points li {
     display: grid;
     grid-template-columns: 22px 1fr;
     gap: 10px;
-    padding: 9px 11px;
-    border-radius: var(--radius);
-    background: var(--color-bg-card);
+    max-width: 80ch;
     line-height: 1.5;
   }
 

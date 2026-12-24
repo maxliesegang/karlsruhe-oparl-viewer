@@ -135,16 +135,27 @@ export function getConsultationResult(
   return consultation.agendaItem?.result?.trim() ?? "";
 }
 
+/** What the wording of a recorded result says on its own. */
+function classifyResult(result: string): ConsultationOutcome {
+  const text = result.toLocaleLowerCase("de-DE");
+  return (
+    OUTCOME_PATTERNS.find(([pattern]) => pattern.test(text))?.[1] ?? "discussed"
+  );
+}
+
+/** Colour for a result shown as recorded, such as on a meeting's agenda. */
+export function getResultTone(result: string): PaperStatusTone {
+  return outcomeTone(classifyResult(result));
+}
+
 /** Classifies the recorded result, or `undefined` when there is none yet. */
 export function getConsultationOutcome(
   resolved: ResolvedConsultation,
 ): ConsultationOutcome | undefined {
-  const result = getConsultationResult(resolved).toLocaleLowerCase("de-DE");
+  const result = getConsultationResult(resolved);
   if (!result) return undefined;
 
-  const outcome =
-    OUTCOME_PATTERNS.find(([pattern]) => pattern.test(result))?.[1] ??
-    "discussed";
+  const outcome = classifyResult(result);
   const role = resolved.consultation.role?.trim() ?? "";
   return VOTED_OUTCOMES.has(outcome) && ADVISORY_ROLES.has(role)
     ? "prepared"

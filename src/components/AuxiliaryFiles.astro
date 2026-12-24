@@ -26,7 +26,7 @@ const hasReadableText = auxiliaryFiles.some(
   aria-labelledby="paper-files-heading"
 >
   <h2 class="section-heading" id="paper-files-heading">
-    Zusätzliche Dateien
+    Dokumente
     {auxiliaryFiles.length > 0 && (
       <span class="file-count">{auxiliaryFiles.length}</span>
     )}
@@ -88,12 +88,8 @@ const hasReadableText = auxiliaryFiles.some(
                   indexing and `file-text-loader.ts` re-fetches it on open. */}
             <details class="file-text-details" data-file-text-details>
               <summary class="file-text-toggle">
-                <span class="toggle-label toggle-show">
-                  Extrahierten Text anzeigen
-                </span>
-                <span class="toggle-label toggle-hide">
-                  Extrahierten Text ausblenden
-                </span>
+                <span class="toggle-label toggle-show">Text anzeigen</span>
+                <span class="toggle-label toggle-hide">Text ausblenden</span>
               </summary>
               {/* Kept on one line: `.file-text` is `pre-wrap`, so any
                     surrounding whitespace would render. */}
@@ -132,7 +128,7 @@ const hasReadableText = auxiliaryFiles.some(
       })}
     </ul>
   ) : (
-    <p class="no-files-msg">Keine zusätzlichen Dateien verfügbar.</p>
+    <p class="no-files-msg">Keine Dokumente verfügbar.</p>
   )}
 </section>
 
@@ -263,7 +259,7 @@ const hasReadableText = auxiliaryFiles.some(
     padding: 0;
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
     gap: 12px;
   }
 

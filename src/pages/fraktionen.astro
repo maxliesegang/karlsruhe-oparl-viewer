@@ -18,17 +18,17 @@ const baseUrl = import.meta.env.BASE_URL;
   pagefindIgnore
   navigationSection="submitters"
 >
-  <PageContainer class="submitters-page">
-    <h1 class="page-header">Vorlagen nach antragstellender Fraktion</h1>
-    <p class="subtitle">
-      {submitters.length} Fraktionen mit eingereichten Vorlagen
-    </p>
+  <PageContainer>
+    <h1 class="page-header">Vorlagen nach Fraktion</h1>
     <div class="submitters-grid">
       {submitters.map((submitter) => (
         <a href={buildFactionUrl(baseUrl, submitter.id)} class="submitter-card">
           <span class="submitter-name">{submitter.name}</span>
           <span class="submitter-count">
-            {paperCountsBySubmitter.get(submitter.id) ?? 0} Vorlagen
+            {(paperCountsBySubmitter.get(submitter.id) ?? 0).toLocaleString(
+              "de-DE",
+            )}{" "}
+            Vorlagen
           </span>
         </a>
       ))}
@@ -37,23 +37,17 @@ const baseUrl = import.meta.env.BASE_URL;
 </Layout>
 
 <style>
-  .subtitle {
-    text-align: center;
-    color: var(--color-text-muted);
-    margin-bottom: 14px;
-  }
-
   .submitters-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
   }
 
   .submitter-card {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 18px 20px;
+    gap: 3px;
+    padding: 12px 14px;
     background: #fff;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
@@ -82,9 +76,9 @@ const baseUrl = import.meta.env.BASE_URL;
     color: var(--color-text-muted);
   }
 
-  @media screen and (max-width: 768px) {
+  @media screen and (max-width: 600px) {
     .submitters-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

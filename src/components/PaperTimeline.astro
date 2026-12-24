@@ -62,7 +62,6 @@ const start = getPaperTimelineStart(
       const { consultation, meeting, agendaItem } = resolved;
       const meetingIsUpcoming = isUpcomingMeeting(meeting, now);
       const result = getConsultationResult(resolved);
-      const title = isDecision(resolved) ? "Entscheidung" : "Beratung";
       const meetingUrl = buildMeetingUrl(baseUrl, meeting);
       const meetingSlot = formatMeetingSlot(
         meeting?.start,
@@ -74,25 +73,22 @@ const start = getPaperTimelineStart(
         <li class:list={["timeline-item", !meetingIsUpcoming && "completed"]}>
           <span class="timeline-marker" aria-hidden="true" />
           <div>
+            {/* The committee leads: "Beratung" headed nearly every step and
+                told none of them apart. */}
             <strong>
-              {title}
+              {!meeting ? (
+                "Beratung"
+              ) : meetingUrl ? (
+                <a href={meetingUrl}>{formatMeetingName(meeting.name)}</a>
+              ) : (
+                formatMeetingName(meeting.name)
+              )}
               {meetingIsUpcoming && <span class="timeline-tag">Geplant</span>}
+              {isDecision(resolved) && (
+                <span class="timeline-tag decision">Entscheidung</span>
+              )}
             </strong>
-            {/* Committee and date share a wrapping row — on the detail
-                  page's wide main column they fit on one line, and they still
-                  break cleanly on narrow screens. */}
-            {meeting ? (
-              <p class="timeline-meta">
-                {meetingUrl ? (
-                  <a href={meetingUrl}>{formatMeetingName(meeting.name)}</a>
-                ) : (
-                  <span>{formatMeetingName(meeting.name)}</span>
-                )}
-                <span>{meetingSlot}</span>
-              </p>
-            ) : (
-              <p>Termin nicht verfügbar</p>
-            )}
+            <p>{meeting ? meetingSlot : "Termin nicht verfügbar"}</p>
             {result && <p class="timeline-result">Ergebnis: {result}</p>}
           </div>
         </li>
@@ -167,17 +163,15 @@ const start = getPaperTimelineStart(
     vertical-align: 1px;
   }
 
+  .timeline-tag.decision {
+    background: var(--color-bg-card);
+    color: var(--color-text-muted);
+  }
+
   .timeline-item p {
     margin: 2px 0 0;
     color: var(--color-text-muted);
     line-height: 1.45;
-  }
-
-  .timeline-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 10px;
   }
 
   .timeline-item a {
@@ -191,6 +185,5 @@ const start = getPaperTimelineStart(
 
   .timeline-result {
     color: var(--color-text) !important;
-    font-weight: 700;
   }
 </style>

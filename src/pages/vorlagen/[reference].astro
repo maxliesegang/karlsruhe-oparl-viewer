@@ -90,6 +90,15 @@ const structuredData = {
     : {}),
   ...(summary?.summary ? { abstract: summary.summary } : {}),
 };
+/** Phones stack every section, which puts the reference data five or more
+ * screens down. */
+const sections = [
+  summary && { id: "paper-summary", label: "Zusammenfassung" },
+  votes.length > 0 && { id: "paper-votes", label: "Abstimmung" },
+  { id: "paper-timeline", label: "Verlauf" },
+  { id: "paper-files", label: "Dokumente" },
+  { id: "paper-facts", label: "Eckdaten" },
+].filter((section) => section !== false && section !== undefined);
 ---
 
 <Layout
@@ -141,6 +150,12 @@ const structuredData = {
     </div>
     <PaperHeader paper={paper} status={status} />
 
+    <nav class="section-nav" aria-label="Auf dieser Seite" data-pagefind-ignore>
+      {sections.map(({ id, label }) => (
+        <a href={`#${id}`}>{label}</a>
+      ))}
+    </nav>
+
     {/* Two columns from 60rem up: the narrative (summary, course, documents)
         beside the reference data. Below that they stack in source order, which
         is why the header carries the facts a reader needs first. */}
@@ -183,7 +198,37 @@ const structuredData = {
     column-gap: 24px;
   }
 
+  /* One line; it scrolls sideways where the labels do not fit. */
+  .section-nav {
+    display: flex;
+    gap: 0 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .section-nav a {
+    flex-shrink: 0;
+    padding: 12px 0;
+    color: var(--color-link);
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+
+  .section-nav a:hover {
+    text-decoration: underline;
+  }
+
+  /* Inset: the row clips overflow, so the global ring would be cut off. */
+  .section-nav a:focus-visible {
+    outline-offset: -3px;
+  }
+
   @media (min-width: 60rem) {
+    .section-nav {
+      display: none;
+    }
+
     .detail-layout {
       grid-template-columns: minmax(0, 1fr) 21rem;
       column-gap: 32px;
@@ -201,14 +246,6 @@ const structuredData = {
     }
   }
 
-  /* On wide screens the extra room goes to the sidebar too — the main column
-     alone would only stretch its tables, since its prose is capped at 68ch. */
-  @media (min-width: 85rem) {
-    .detail-layout {
-      grid-template-columns: minmax(0, 1fr) 25rem;
-    }
-  }
-
   .detail-main,
   .detail-side {
     min-width: 0;
@@ -217,6 +254,6 @@ const structuredData = {
   /* Sidebar cards are supporting material — quieter headings than the main
      column, and short enough to stay on one line in a 21rem column. */
   .detail-side :global(.section-heading) {
-    font-size: 1.2rem;
+    font-size: 1.05rem;
   }
 </style>

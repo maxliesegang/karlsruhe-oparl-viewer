@@ -11,6 +11,16 @@ import HomeHighlights from "../components/HomeHighlights.astro";
 import SearchPanel from "../components/SearchPanel.astro";
 import { resolvePagefindAvailability } from "../shared/pagefind-server";
 
+/** Ordinary searches, chosen for broad everyday relevance and good results. */
+const TOPICS = [
+  "Radverkehr",
+  "Wohnungsbau",
+  "Klimaschutz",
+  "Kita",
+  "ÖPNV",
+  "Spielplatz",
+];
+
 const pagefind = resolvePagefindAvailability(import.meta.env.SKIP_PAGEFIND, {
   isDev: import.meta.env.DEV,
 });
@@ -56,7 +66,7 @@ const structuredData = siteUrl
   structuredData={structuredData}
   navigationSection="search"
 >
-  <PageContainer class="search-page" width="search">
+  <PageContainer>
     <header class="search-intro">
       <div class="search-heading">
         <h1 class="page-header">Gemeinderat Karlsruhe</h1>
@@ -94,6 +104,15 @@ const structuredData = siteUrl
     </header>
     {pagefind.enabled ? (
       <SearchPanel>
+        <ul slot="topics" class="topics" aria-label="Themen">
+          {TOPICS.map((topic) => (
+            <li>
+              <a href={`${baseUrl}?${new URLSearchParams({ q: topic })}`}>
+                {topic}
+              </a>
+            </li>
+          ))}
+        </ul>
         <HomeHighlights slot="start" />
       </SearchPanel>
     ) : (
@@ -123,19 +142,13 @@ const structuredData = siteUrl
     font-weight: 600;
     white-space: nowrap;
   }
-  .search-page {
-    grid-template-columns: minmax(0, 1fr);
-    display: grid;
-    gap: 14px;
-  }
-
   .search-intro {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     gap: 6px 24px;
     flex-wrap: wrap;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
 
   .search-heading {
@@ -146,8 +159,6 @@ const structuredData = siteUrl
 
   .search-intro .page-header {
     margin: 0;
-    text-align: left;
-    font-size: clamp(1.4rem, 1.2rem + 0.7vw, 1.8rem);
   }
 
   .search-tagline a {
@@ -160,5 +171,37 @@ const structuredData = siteUrl
     font-size: 0.9rem;
     line-height: 1.45;
     text-wrap: balance;
+  }
+
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    margin: 0;
+    padding: 0 0 0 6px;
+    list-style: none;
+    font-size: 0.88rem;
+  }
+
+  .topics a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    color: var(--color-link);
+    text-decoration: none;
+  }
+
+  .topics a:hover {
+    text-decoration: underline;
+  }
+
+  /* One line to swipe through; wrapping took three rows from the content. */
+  @media (max-width: 540px) {
+    .topics {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      mask-image: linear-gradient(to right, #000 88%, transparent);
+    }
   }
 </style>

@@ -102,14 +102,42 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
       aria-label="Aktive Filter"
       data-active-filters
     ></div>
-    <div class="search-sort-control">
-      <label for="search-sort">Sortierung</label>
-      <select id="search-sort" data-sort>
-        <option value="relevance">Relevanz</option>
-        <option value="date">Neueste Vorlagen</option>
-        <option value="modified">Zuletzt geändert</option>
-      </select>
-    </div>
+    {Astro.slots.has("topics") && (
+      <div class="search-topics" data-search-start>
+        <slot name="topics" />
+      </div>
+    )}
+    <button class="search-save" type="button" data-save-search hidden>
+      <svg
+        width="14"
+        height="16"
+        viewBox="0 0 14 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        aria-hidden="true"
+      >
+        <path d="M3 1h8a1 1 0 0 1 1 1v12l-5-3-5 3V2a1 1 0 0 1 1-1Z" />
+      </svg>
+      Suche speichern
+    </button>
+    <a
+      class="search-saved"
+      href={`${import.meta.env.BASE_URL}gespeicherte-suchen`}
+      data-saved-link
+      hidden
+    >
+      <svg
+        width="14"
+        height="16"
+        viewBox="0 0 14 16"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M3 1h8a1 1 0 0 1 1 1v12l-5-3-5 3V2a1 1 0 0 1 1-1Z" />
+      </svg>
+      Gespeichert
+    </a>
   </div>
   <div
     class="search-filter-panel"
@@ -194,37 +222,14 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
         Erneut versuchen
       </button>
     </div>
-    <button class="search-save" type="button" data-save-search hidden>
-      <svg
-        width="14"
-        height="16"
-        viewBox="0 0 14 16"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.4"
-        aria-hidden="true"
-      >
-        <path d="M3 1h8a1 1 0 0 1 1 1v12l-5-3-5 3V2a1 1 0 0 1 1-1Z" />
-      </svg>
-      Suche speichern
-    </button>
-    <a
-      class="search-saved"
-      href={`${import.meta.env.BASE_URL}gespeicherte-suchen`}
-      data-saved-link
-      hidden
-    >
-      <svg
-        width="14"
-        height="16"
-        viewBox="0 0 14 16"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <path d="M3 1h8a1 1 0 0 1 1 1v12l-5-3-5 3V2a1 1 0 0 1 1-1Z" />
-      </svg>
-      Gespeichert
-    </a>
+    <div class="search-sort-control">
+      <label for="search-sort">Sortierung</label>
+      <select id="search-sort" data-sort>
+        <option value="relevance">Relevanz</option>
+        <option value="date">Neueste Vorlagen</option>
+        <option value="modified">Zuletzt geändert</option>
+      </select>
+    </div>
   </div>
   <p class="visually-hidden" role="status" data-search-announce></p>
   <ol class="search-results" data-search-results>
@@ -353,8 +358,9 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
   .search-panel summary::-webkit-details-marker {
     display: none;
   }
-  /* One row: disclosure, removable chips, sort. Chips take the free middle
-     and drop to their own line on phones. */
+  /* What to look for: disclosure, removable chips, save. On the home page the
+     topics stand where the chips go. How the list is ordered belongs to the
+     list, so the sort sits beside the count. */
   .search-panel .search-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -589,7 +595,12 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
     font-size: 0.82rem;
     line-height: 1.5;
   }
+  .search-panel .search-topics {
+    flex: 1;
+    min-width: 0;
+  }
   .search-panel .search-save {
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -599,6 +610,7 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
     font-size: 0.8rem;
   }
   .search-panel .search-saved {
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -632,7 +644,7 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
   }
   .search-panel[data-searching]
     :is(
-      .search-start,
+      [data-search-start],
       .search-results,
       .search-progress,
       .search-load-trigger
@@ -730,6 +742,7 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+    max-width: 110ch;
     color: #444;
     font-size: 0.88rem;
     line-height: 1.6;
@@ -785,6 +798,20 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
     .search-panel .active-filters {
       order: 3;
       flex-basis: 100%;
+    }
+    /* The page's own scope is short and never grows; it stays in the row. */
+    .search-panel .active-filters:has(.search-scope:only-child) {
+      order: 0;
+      flex-basis: auto;
+    }
+    /* The value names itself ("Zuletzt geändert"). */
+    .search-panel .search-sort-control label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .search-panel .search-result-title {
       -webkit-line-clamp: 4;

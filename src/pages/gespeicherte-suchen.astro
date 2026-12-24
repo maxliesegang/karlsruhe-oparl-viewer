@@ -27,10 +27,11 @@ const baseUrl = import.meta.env.BASE_URL;
   navigationSection="saved"
   noindex
 >
-  <PageContainer width="search">
+  <PageContainer>
     <h1 class="page-header">Gespeicherte Suchen</h1>
-    <p class="subtitle">
-      Ihre gespeicherten Suchanfragen mit aktuellen Trefferzahlen.
+    <p class="page-lead">
+      Hier stehen Ihre Suchen mit aktuellen Trefferzahlen. Sie sind nur in
+      diesem Browser gespeichert.
     </p>
     <div
       class="saved-searches-panel"
@@ -75,12 +76,6 @@ const baseUrl = import.meta.env.BASE_URL;
 </Layout>
 
 <style>
-  .subtitle {
-    margin: 0 auto 16px;
-    text-align: center;
-    color: var(--color-text-muted);
-  }
-
   .saved-searches-panel {
     margin-top: 8px;
     background: #fff;
@@ -100,6 +95,12 @@ const baseUrl = import.meta.env.BASE_URL;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+  }
+
+  /* `display` above would otherwise beat the `hidden` the script sets. */
+  .saved-searches-toolbar[hidden],
+  .saved-searches-empty[hidden] {
+    display: none;
   }
 
   .saved-searches-summary {
@@ -135,7 +136,7 @@ const baseUrl = import.meta.env.BASE_URL;
 
   .saved-searches-empty {
     margin: 0;
-    padding: 48px 20px 40px;
+    padding: 32px 20px;
     text-align: center;
     color: var(--color-text-muted);
   }
@@ -144,8 +145,6 @@ const baseUrl = import.meta.env.BASE_URL;
 
   @media screen and (max-width: 768px) {
     .saved-searches-toolbar {
-      align-items: stretch;
-      flex-direction: column;
       padding: 10px 16px;
     }
   }
@@ -323,6 +322,11 @@ const baseUrl = import.meta.env.BASE_URL;
       padding: 12px 16px;
       flex-wrap: wrap;
       gap: 8px;
+    }
+
+    /* The name takes the first line, the badges the second. */
+    .saved-searches-panel .saved-search-query {
+      flex-basis: 100%;
     }
 
     .saved-searches-panel .saved-search-remove-button {
