@@ -20,3 +20,10 @@ export const SYNDICATION_BASE_URL =
  */
 export const OFFICIAL_RIS_BASE_URL =
   "https://sitzungskalender.karlsruhe.de/db/ratsinformation/";
+
+/**
+ * Every date the site prints or groups by is Karlsruhe wall-clock time. CI
+ * builds in UTC, so a formatter without this zone shows meetings one or two
+ * hours early.
+ */
+export const COUNCIL_TIME_ZONE = "Europe/Berlin";

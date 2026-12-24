@@ -60,7 +60,7 @@ Do **not** edit generated artifacts: `dist/`, `.astro/`, `node_modules/`.
   dispatch makes rebuilds follow the data. Scheduled and dispatched runs skip when
   the viewer/data revision pair was already deployed.
 - Uses explicit Node/npm/build/upload steps + `actions/deploy-pages@v5`
-- Deploy runs `npm run build:quiet` and verifies Pagefind plus an 850 MiB size budget
+- Deploy runs `npm test`, then `npm run build:quiet`, and verifies Pagefind plus an 850 MiB size budget
 - **Never commit `dist/`**
 
 ### Published Size Budget
@@ -120,6 +120,7 @@ Every meeting page is now browsable: `/sitzungen` lists the upcoming ones and
 
 - Builds fail unless `syndication-data/docs` exists (`npm run data:setup`); there is no network fallback
 - Missing `BASE_URL` prefixes break GitHub Pages subpath routing
+- CI builds in UTC: every `Intl` date formatter needs `timeZone: COUNCIL_TIME_ZONE`, and `getHours()`/`getMonth()` are off limits for display
 - Astro upgrades can expose implicit `import.meta.env` type assumptions — cast before calling string methods
 
 ### Output-Volume Traps

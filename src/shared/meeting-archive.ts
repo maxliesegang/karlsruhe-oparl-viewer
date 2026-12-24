@@ -1,3 +1,4 @@
+import { COUNCIL_TIME_ZONE } from "./constants.ts";
 import type { Meeting } from "./types";
 
 /** One entry of the archive overview: a calendar year and how many meetings it holds. */
@@ -12,8 +13,8 @@ export interface MeetingMonthOption {
 }
 
 /**
- * A local copy of `getDateTimestamp` keeps this module import-free, the way
- * `seo.ts` stays importable from `tests/` without pulling in the data layer.
+ * A local copy of `getDateTimestamp` keeps this module off the data layer, the way
+ * `seo.ts` stays importable from `tests/`.
  */
 function getStartTimestamp(start: string | undefined): number | undefined {
   if (!start) return undefined;
@@ -29,22 +30,29 @@ const MONTH_LABELS = Array.from({ length: 12 }, (_, index) =>
   MONTH_LABEL_FORMATTER.format(new Date(Date.UTC(2001, index, 15))),
 );
 
+const YEAR_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  timeZone: COUNCIL_TIME_ZONE,
+  year: "numeric",
+});
+const MONTH_NUMBER_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  timeZone: COUNCIL_TIME_ZONE,
+  month: "2-digit",
+});
+
 /**
  * Year and month are derived from the same timestamp the cards print, so a
  * meeting never lands in a bucket that contradicts its displayed date.
  */
 export function getMeetingYear(start: string | undefined): string {
   const timestamp = getStartTimestamp(start);
-  return timestamp === undefined
-    ? ""
-    : String(new Date(timestamp).getFullYear());
+  return timestamp === undefined ? "" : YEAR_FORMATTER.format(timestamp);
 }
 
 /** Zero-padded month ("01"…"12") so the value sorts as a string. */
 export function getMeetingMonth(start: string | undefined): string {
   const timestamp = getStartTimestamp(start);
   if (timestamp === undefined) return "";
-  return String(new Date(timestamp).getMonth() + 1).padStart(2, "0");
+  return MONTH_NUMBER_FORMATTER.format(timestamp);
 }
 
 export function getMeetingMonthLabel(month: string): string {

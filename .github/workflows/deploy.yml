@@ -100,6 +100,10 @@ jobs:
         if: steps.changes.outputs.should-deploy == 'true'
         run: npm ci --no-audit --no-fund
 
+      - name: Run tests
+        if: steps.changes.outputs.should-deploy == 'true'
+        run: npm test
+
       - name: Build site
         if: steps.changes.outputs.should-deploy == 'true'
         run: npm run build:quiet

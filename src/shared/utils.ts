@@ -1,4 +1,8 @@
-import { OFFICIAL_RIS_BASE_URL, SYNDICATION_BASE_URL } from "./constants.ts";
+import {
+  COUNCIL_TIME_ZONE,
+  OFFICIAL_RIS_BASE_URL,
+  SYNDICATION_BASE_URL,
+} from "./constants.ts";
 import { MEETING_FILTER_QUERY_PARAMETERS } from "./meeting-filter-definitions.ts";
 
 /**
@@ -110,20 +114,24 @@ export function buildOrtschaftMeetingsUrl(
 }
 
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat("de-DE", {
+  timeZone: COUNCIL_TIME_ZONE,
   dateStyle: "long",
   timeStyle: "short",
 });
 const DATE_SHORT_FORMATTER = new Intl.DateTimeFormat("de-DE", {
+  timeZone: COUNCIL_TIME_ZONE,
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
 });
 const DATE_LONG_FORMATTER = new Intl.DateTimeFormat("de-DE", {
+  timeZone: COUNCIL_TIME_ZONE,
   year: "numeric",
   month: "long",
   day: "numeric",
 });
 const MONTH_LONG_FORMATTER = new Intl.DateTimeFormat("de-DE", {
+  timeZone: COUNCIL_TIME_ZONE,
   year: "numeric",
   month: "long",
 });

@@ -1,5 +1,8 @@
+import { COUNCIL_TIME_ZONE } from "./constants.ts";
+import { getMeetingMonth, getMeetingYear } from "./meeting-archive.ts";
+
 /**
- * How meetings are named and grouped on the page. Import-free, like
+ * How meetings are named and grouped on the page. Kept off the data layer, like
  * `meeting-archive.ts`, so `tests/` can load it without the data layer.
  */
 
@@ -44,13 +47,14 @@ export interface MeetingMonthGroup<T> {
 }
 
 const MONTH_FORMATTER = new Intl.DateTimeFormat("de-DE", {
+  timeZone: COUNCIL_TIME_ZONE,
   month: "long",
   year: "numeric",
 });
 
 /**
  * Consecutive meetings of the same calendar month, in the order given. Months
- * use the same local-time reading as `getMeetingMonth`, so a heading never
+ * come from `getMeetingMonth`, so a heading never
  * disagrees with the month filter. Undated meetings share one trailing group.
  */
 export function groupMeetingsByMonth<T extends { start?: string }>(
@@ -59,10 +63,9 @@ export function groupMeetingsByMonth<T extends { start?: string }>(
   const groups: MeetingMonthGroup<T>[] = [];
 
   for (const meeting of meetings) {
-    const timestamp = meeting.start ? new Date(meeting.start).getTime() : NaN;
-    const date = Number.isNaN(timestamp) ? undefined : new Date(timestamp);
-    const key = date
-      ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`
+    const year = getMeetingYear(meeting.start);
+    const key = year
+      ? `${year}-${getMeetingMonth(meeting.start)}`
       : "ohne-datum";
     const last = groups.at(-1);
 
@@ -71,7 +74,10 @@ export function groupMeetingsByMonth<T extends { start?: string }>(
     } else {
       groups.push({
         key,
-        label: date ? MONTH_FORMATTER.format(date) : "Ohne Datum",
+        label:
+          year && meeting.start
+            ? MONTH_FORMATTER.format(new Date(meeting.start))
+            : "Ohne Datum",
         meetings: [meeting],
       });
     }
@@ -81,11 +87,13 @@ export function groupMeetingsByMonth<T extends { start?: string }>(
 }
 
 const DAY_FORMATTER = new Intl.DateTimeFormat("de-DE", {
+  timeZone: COUNCIL_TIME_ZONE,
   weekday: "short",
   day: "numeric",
   month: "short",
 });
 const TIME_FORMATTER = new Intl.DateTimeFormat("de-DE", {
+  timeZone: COUNCIL_TIME_ZONE,
   hour: "2-digit",
   minute: "2-digit",
 });
