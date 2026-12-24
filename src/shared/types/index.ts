@@ -28,6 +28,7 @@ export type {
   PaperSubmitterIndex,
   ResolvedPaperSubmitter,
 } from "./paper-submitters.ts";
+export type { PaperVoteIndex, VoteChoice, VoteCounts } from "./paper-votes.ts";
 export type {
   ResolvedAgendaItem,
   ResolvedConsultation,

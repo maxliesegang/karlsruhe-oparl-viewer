@@ -69,6 +69,9 @@ syndication-data/docs (data-source.ts, DATA_LOCAL_DIR)
   basename, and separates `primary` from `mentioned` matches. The viewer
   combines both for browsing and uses the published district registry so routes
   remain stable even when a district currently has no matches.
+- Roll calls: `paper-votes.json` is optional and keyed by numeric file id, not
+  by paper. `total` includes the mayor, `groups` does not. All groups are shown,
+  the submitter filter's hidden ones included, or the table would not add up
 - The bulk import flattened `modified` onto `BULK_MODIFIED_DATE = "2025-03-03"`
   for ~87% of papers (12,228 of 14,004), so anything ordered or bucketed by
   `modified` must fall back to the paper's own `date`. `getPaperYear()` does

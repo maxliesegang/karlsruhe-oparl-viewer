@@ -16,7 +16,7 @@ const terms: { term: string; text: string }[] = [
   },
   {
     term: "Informationsvorlage",
-    text: "Ein Bericht der Verwaltung. Er informiert, eine Entscheidung ist nicht nötig.",
+    text: "Ein Bericht der Verwaltung, über den nicht abgestimmt werden muss.",
   },
   {
     term: "Antrag",
@@ -36,11 +36,11 @@ const terms: { term: string; text: string }[] = [
   },
   {
     term: "Ausschuss",
-    text: "Ein kleinerer Kreis von Ratsmitgliedern für ein Fachgebiet, etwa Planung oder Soziales. Manche Fragen entscheidet er selbst, andere bereitet er für den Gemeinderat vor.",
+    text: "Eine Gruppe von Ratsmitgliedern für ein Fachgebiet, etwa Planung oder Soziales. Er entscheidet selbst oder gibt dem Gemeinderat eine Empfehlung.",
   },
   {
     term: "Ortschaftsrat",
-    text: "Die gewählte Vertretung einzelner Stadtteile, zum Beispiel Durlach oder Neureut. Er berät über Themen, die den Ort betreffen.",
+    text: "Die gewählte Vertretung eines Stadtteils wie Durlach oder Neureut. Nicht jeder Stadtteil hat einen.",
   },
   {
     term: "TOP",
@@ -59,16 +59,14 @@ const terms: { term: string; text: string }[] = [
 
 <InfoPage
   title="So entscheidet der Gemeinderat"
-  description="Wie aus einer Vorlage ein Beschluss wird und was Begriffe wie Vorberatung, Kenntnisnahme oder TOP bedeuten – kurz erklärt für Karlsruhe."
+  description="Ablauf von der Vorlage bis zum Beschluss im Karlsruher Gemeinderat, mit Erklärung der Statusangaben und Fachbegriffe."
 >
   <p>
-    Der Gemeinderat ist die gewählte Vertretung der Karlsruherinnen und
-    Karlsruher. Er entscheidet über wichtige Fragen der Stadt, vom Haushalt bis
-    zum Radweg. Den Vorsitz hat der Oberbürgermeister oder die
-    Oberbürgermeisterin, mit eigener Stimme.
+    Der Karlsruher Gemeinderat hat 48 gewählte Mitglieder. Den Vorsitz hat der
+    Oberbürgermeister oder die Oberbürgermeisterin und stimmt mit ab.
   </p>
 
-  <h2 id="ablauf">Von der Idee zum Beschluss</h2>
+  <h2 id="ablauf">Ablauf</h2>
   <ol>
     <li>
       <strong>Vorlage:</strong> Die Verwaltung macht einen Vorschlag, oder
@@ -87,8 +85,8 @@ const terms: { term: string; text: string }[] = [
     </li>
   </ol>
   <p>
-    Nicht jede Vorlage durchläuft alle Schritte. Welche es waren, steht auf
-    jeder Vorlagenseite unter „Verlauf“.
+    Viele Vorlagen überspringen einzelne Schritte. Die Stationen einer Vorlage
+    stehen auf ihrer Seite unter „Verlauf“.
   </p>
 
   <h2 id="status">Was der Status bedeutet</h2>
@@ -101,13 +99,19 @@ const terms: { term: string; text: string }[] = [
     ))}
   </dl>
   <p>
-    Der Status wird automatisch aus dem amtlichen Ergebnis abgeleitet. Der
-    genaue Wortlaut steht daneben. Fehlt ein Ergebnis, wurde es im
-    Ratsinformationssystem oft nur nicht eingetragen, vor allem bei
-    Ortschaftsräten.
+    Den Status leitet diese Website aus dem Ergebnis ab, das im
+    Ratsinformationssystem steht. Der Wortlaut steht im „Verlauf“. Manchmal ist
+    dort kein Ergebnis eingetragen, vor allem bei Ortschaftsräten.
+  </p>
+  <h2 id="abstimmungen">Abstimmungsergebnisse</h2>
+  <p>
+    Zu vielen Entscheidungen des Gemeinderats veröffentlicht die Stadt ein Bild
+    der Abstimmungstafel. Daraus stammen die Stimmen je Fraktion auf den
+    Vorlagenseiten. Gibt es zu einer Vorlage mehrere Abstimmungen, ging es meist
+    um einzelne Ziffern oder um Änderungsanträge.
   </p>
 
-  <h2 id="begriffe">Begriffe kurz erklärt</h2>
+  <h2 id="begriffe">Begriffe</h2>
   <dl>
     {terms.map(({ term, text }) => (
       <Fragment>
@@ -117,11 +121,10 @@ const terms: { term: string; text: string }[] = [
     ))}
   </dl>
 
-  <h2 id="dabei-sein">Selbst dabei sein</h2>
+  <h2 id="dabei-sein">Sitzungen besuchen</h2>
   <p>
-    Sitzungen des Gemeinderats sind grundsätzlich öffentlich, Sie können also
-    einfach zuhören. Nur einzelne Punkte werden nicht öffentlich beraten, etwa
-    Personalfragen. Ort und Zeit stehen bei den{" "}
+    Die Sitzungen des Gemeinderats sind öffentlich, einzelne Punkte wie
+    Personalfragen ausgenommen. Ort und Uhrzeit stehen bei den{" "}
     <a href={`${baseUrl}sitzungen`}>kommenden Sitzungen</a>.
   </p>
 </InfoPage>

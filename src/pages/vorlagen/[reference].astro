@@ -8,6 +8,7 @@ import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import PaperHeader from "../../components/PaperHeader.astro";
 import PaperFacts from "../../components/PaperFacts.astro";
 import PaperSummary from "../../components/PaperSummary.astro";
+import PaperVotes from "../../components/PaperVotes.astro";
 import PaperTimeline from "../../components/PaperTimeline.astro";
 import PaperHistory from "../../components/PaperHistory.astro";
 import RelatedPapers from "../../components/RelatedPapers.astro";
@@ -19,6 +20,7 @@ import {
   resolveAuxiliaryFiles,
   resolveRelatedPapers,
   resolvePaperSummary,
+  resolvePaperVotes,
   isPaperSubmittedByAfd,
 } from "../../shared/data";
 import { derivePaperStatus } from "../../shared/paper-status";
@@ -45,6 +47,7 @@ const [
   relatedPapers,
   summary,
   submittedByAfd,
+  votes,
 ] = await Promise.all([
   resolveOrganizations(paper),
   resolvePaperSubmitters(paper),
@@ -53,6 +56,7 @@ const [
   resolveRelatedPapers(paper),
   resolvePaperSummary(paper),
   isPaperSubmittedByAfd(paper),
+  resolvePaperVotes(paper),
 ]);
 
 const searchRecord = (await loadSearchIndex()).records.get(paper.id)!;
@@ -143,6 +147,7 @@ const structuredData = {
     <div class="detail-layout">
       <div class="detail-main">
         <PaperSummary summary={summary} files={paper.auxiliaryFile ?? []} />
+        <PaperVotes votes={votes} />
         <PaperTimeline paper={paper} consultations={consultations} />
         <AuxiliaryFiles auxiliaryFiles={auxiliaryFiles} />
         <PaperHistory

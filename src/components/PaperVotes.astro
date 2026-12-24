@@ -1,0 +1,261 @@
+---
+import type { VoteChoice } from "../shared/types";
+import { VOTE_CHOICES, type PaperVote } from "../shared/paper-votes";
+import { normalizeOParlUrl } from "../shared/utils";
+
+interface Props {
+  votes: PaperVote[];
+}
+
+const { votes } = Astro.props;
+
+const LABELS: Record<VoteChoice, string> = {
+  ja: "Ja",
+  nein: "Nein",
+  enthaltung: "Enthaltung",
+  keine: "Nicht abgestimmt",
+};
+---
+
+{votes.length > 0 && (
+  <section
+    class="section-card paper-votes"
+    aria-labelledby="paper-votes"
+    data-pagefind-ignore
+  >
+    <h2 class="section-heading" id="paper-votes">
+      {votes.length === 1
+        ? "Abstimmung im Gemeinderat"
+        : "Abstimmungen im Gemeinderat"}
+    </h2>
+
+    {votes.map(({ subject, sourceUrl, total, rows }) => (
+      <div class="vote">
+        {(subject || votes.length > 1) && (
+          <h3>{subject || "Ohne nähere Angabe"}</h3>
+        )}
+
+        <ul class="vote-totals">
+          {VOTE_CHOICES.filter((choice) => total[choice]).map((choice) => (
+            <li>
+              <span class={`vote-key vote-${choice}`} aria-hidden="true" />
+              {LABELS[choice]} <strong>{total[choice]}</strong>
+            </li>
+          ))}
+        </ul>
+        {/* The list above says the same in words. */}
+        <div class="vote-bar" aria-hidden="true">
+          {VOTE_CHOICES.filter((choice) => total[choice]).map((choice) => (
+            <span
+              class={`vote-${choice}`}
+              style={`flex-grow: ${total[choice]}`}
+              title={`${LABELS[choice]}: ${total[choice]}`}
+            />
+          ))}
+        </div>
+
+        {rows.length > 0 && (
+          <details open={votes.length === 1}>
+            <summary>Nach Fraktion</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span class="visually-hidden">Fraktion</span>
+                  </th>
+                  {VOTE_CHOICES.map((choice) => (
+                    <th scope="col">{LABELS[choice]}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ name, counts }) => (
+                  <tr>
+                    <th scope="row">{name}</th>
+                    {VOTE_CHOICES.map((choice) => (
+                      <td class:list={[!counts[choice] && "vote-zero"]}>
+                        {counts[choice] ?? "–"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        )}
+
+        <a
+          class="vote-source"
+          href={normalizeOParlUrl(sourceUrl)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Bild der Abstimmungstafel (PDF)
+        </a>
+      </div>
+    ))}
+
+    <p class="vote-note">
+      Automatisch aus dem Bild ausgelesen. „Nicht abgestimmt“ kann auch heißen,
+      dass jemand gefehlt hat.
+    </p>
+  </section>
+)}
+
+<style>
+  .vote + .vote {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .vote-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vote-totals li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .vote-key {
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+  }
+
+  .vote-bar {
+    display: flex;
+    gap: 2px;
+    max-width: 40rem;
+    height: 14px;
+  }
+
+  .vote-bar span {
+    flex-basis: 0;
+    min-width: 4px;
+  }
+
+  .vote-bar span:first-child {
+    border-radius: 4px 0 0 4px;
+  }
+
+  .vote-bar span:last-child {
+    border-radius: 0 4px 4px 0;
+  }
+
+  .vote-bar span:only-child {
+    border-radius: 4px;
+  }
+
+  /* Blue and orange stay apart for colour-blind readers, unlike the panel's
+     own yellow and red. */
+  .vote-ja {
+    background: #2a78d6;
+  }
+
+  .vote-nein {
+    background: #eb6834;
+  }
+
+  .vote-enthaltung {
+    background: #8c8c8c;
+  }
+
+  .vote-keine {
+    background: #dcdcdc;
+  }
+
+  details {
+    margin-top: 10px;
+  }
+
+  summary {
+    display: inline-block;
+    padding: 6px 0;
+    color: var(--color-link);
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  summary::before {
+    content: "▸ ";
+  }
+
+  details[open] summary::before {
+    content: "▾ ";
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  table {
+    width: 100%;
+    max-width: 40rem;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 5px 0 5px 10px;
+    border-bottom: 1px solid var(--color-border);
+    text-align: right;
+    vertical-align: bottom;
+  }
+
+  thead th {
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+    hyphens: auto;
+  }
+
+  th:first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  tbody th {
+    font-weight: 400;
+  }
+
+  td {
+    font-weight: 600;
+  }
+
+  .vote-zero {
+    color: #767676;
+    font-weight: 400;
+  }
+
+  .vote-source {
+    display: inline-block;
+    padding: 8px 0 0;
+    color: var(--color-link);
+    font-size: 0.85rem;
+  }
+
+  .vote-note {
+    max-width: 68ch;
+    margin: 12px 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+</style>

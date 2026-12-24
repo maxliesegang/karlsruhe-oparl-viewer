@@ -51,6 +51,8 @@ Current legacy routes: `pages/vorlagen[year].astro` and `pages/vorlage/[referenc
 
 - Reuse `Layout` (shell), `PageContainer` (width), and `PaperListPage` (list skeleton) from `src/components/`
 - Keep labels and copy in German; address readers with "Sie"
+- Write copy plainly: say what is there, name headings after their content, skip
+  slogans, rhetorical questions, reassurance and "short explained" phrasing
 - `/ueber#daten` states what the site stores and requests. Update it with any new external request, storage key, or tracker
 - If the page hosts an interactive list, wrap it with `data-pagefind-ignore`
 - Meeting pages are excluded from Pagefind so search and saved-search freshness remain paper-only

@@ -10,17 +10,17 @@ export const STATUS_EXPLANATIONS: Readonly<Record<string, string>> = {
   Zurückgezogen:
     "Wer die Vorlage eingebracht hat, hat sie wieder zurückgenommen.",
   Erledigt:
-    "Ohne Abstimmung abgeschlossen, meist weil die Stellungnahme der Verwaltung ausreichte.",
+    "Ohne Abstimmung abgeschlossen, meist nach einer Stellungnahme der Verwaltung.",
   "Zur Kenntnis genommen":
-    "Das Gremium wurde informiert. Eine Entscheidung ist damit nicht gefallen.",
+    "Das Gremium wurde informiert und hat nichts entschieden.",
   Vertagt: "Die Beratung wurde auf später verschoben.",
-  Weiterverwiesen: "Ein anderes Gremium soll sich zuerst damit befassen.",
+  Weiterverwiesen: "Zuerst soll ein anderes Gremium darüber beraten.",
   Vorberaten:
     "Ein Gremium hat eine Empfehlung abgegeben. Die Entscheidung trifft ein anderes.",
   Beraten:
-    "Das Thema stand auf einer Tagesordnung. Eine Entscheidung ist nicht erfasst.",
+    "Die Vorlage stand auf einer Tagesordnung. Ein Ergebnis ist nicht eingetragen.",
   "Zur Beratung vorgesehen":
-    "Das Thema steht auf der Tagesordnung einer kommenden Sitzung.",
+    "Die Vorlage steht auf der Tagesordnung einer kommenden Sitzung.",
   Veröffentlicht:
-    "Die Vorlage ist öffentlich, eine Beratung ist noch nicht erfasst.",
+    "Die Vorlage ist öffentlich, eine Beratung ist noch nicht eingetragen.",
 };

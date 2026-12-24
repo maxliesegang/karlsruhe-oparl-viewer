@@ -31,6 +31,7 @@ Reusable UI components. Prefer extending existing components over creating new o
 | `ShareButton.astro`          | Share sheet on touch, copy link elsewhere (canonical URL)           |
 | `HomeHighlights.astro`       | Home entry points: topics, latest decisions, next agendas           |
 | `SearchResultCard.astro`     | Prerendered result card, twin of the controller's `card()`          |
+| `PaperVotes.astro`           | Council roll calls: totals, table by group — only if present        |
 | `PaperTimeline.astro`        | Paper lifecycle, consultations, and decisions                       |
 | `RelatedPapers.astro`        | Procedural links + collapsed topical recommendations                |
 

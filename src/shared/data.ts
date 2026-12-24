@@ -15,6 +15,7 @@ import { MEETING_DIGEST_LEADS } from "./meeting-digest";
 import { buildMeetingFilterModel } from "./meeting-filters";
 import { parseOrtschaftName } from "./meeting-presentation";
 import { selectSimilarPapers } from "./paper-similarity";
+import { buildPaperVotes, type PaperVote } from "./paper-votes";
 import type {
   FileContent,
   Meeting,
@@ -28,6 +29,7 @@ import type {
   PaperSimilarityIndex,
   PaperSubmitter,
   PaperSubmitterIndex,
+  PaperVoteIndex,
   ResolvedPaperSubmitter,
   ResolvedAgendaItem,
   ResolvedConsultation,
@@ -36,6 +38,7 @@ import type {
 } from "./types";
 
 const PAPER_SUBMITTER_INDEX_VERSION = 3;
+const PAPER_VOTE_INDEX_VERSION = 1;
 
 const SUBMITTER_NAME_OVERRIDES: Record<string, string> = {
   afd: "-",
@@ -258,6 +261,24 @@ export const loadPaperSubmitters = memoizeAsync(
     return { ...index, factions };
   },
 );
+
+const loadPaperVoteIndex = memoizeAsync(
+  async (): Promise<PaperVoteIndex | undefined> => {
+    const index =
+      await dataSource.loadOptionalObject<PaperVoteIndex>("paper-votes");
+    if (index && index.version !== PAPER_VOTE_INDEX_VERSION) {
+      throw new Error(
+        `Unsupported paper vote index version: ${String(index.version)} (expected ${PAPER_VOTE_INDEX_VERSION})`,
+      );
+    }
+    return index;
+  },
+);
+
+export async function resolvePaperVotes(paper: Paper): Promise<PaperVote[]> {
+  const index = await loadPaperVoteIndex();
+  return index ? buildPaperVotes(paper.auxiliaryFile ?? [], index) : [];
+}
 
 const HIDDEN_SUBMITTER_IDS = new Set(["afd"]);
 
