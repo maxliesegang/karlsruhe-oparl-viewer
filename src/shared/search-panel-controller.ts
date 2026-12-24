@@ -24,20 +24,15 @@ import {
   markSavedSearchViewed,
   isSameSavedSearchQuery,
 } from "./saved-searches";
-import { BULK_MODIFIED_DATE } from "./constants";
 import {
+  buildSearchCardView,
   excerptBodyStart,
-  compactDistricts,
-  contextNames,
   startsMidSentence,
-  followUpBase,
   excerptLeadStart,
   summaryFromContent,
-  leadOffice,
 } from "./search-presentation";
-import { formatDateShort } from "./utils";
 export type { SearchSortMode } from "./search-state";
-export const SEARCH_RESULT_BATCH_SIZE = 20;
+import { SEARCH_RESULT_BATCH_SIZE } from "./search-state";
 function element(tag: string, className: string, text: string): HTMLElement {
   const el = document.createElement(tag);
   el.className = className;
@@ -99,59 +94,56 @@ function cardText(
   text.append(badge, summary);
   return text;
 }
+/** The browser twin of `SearchResultCard.astro`; keep the markup identical. */
 function card(data: PagefindResultData, state: SearchState): HTMLElement {
   const meta = data.meta ?? {};
+  const view = buildSearchCardView(
+    {
+      title: meta.title,
+      reference: meta["paper-reference"],
+      type: meta["paper-type"],
+      date: meta["paper-date"],
+      modified: meta["paper-modified"],
+      organizations: meta["paper-organizations"],
+      submitters: meta["paper-submitters"],
+      districts: meta["paper-districts"],
+      status: meta["paper-status"],
+    },
+    effectiveSort(state),
+  );
   const li = element("li", "search-result", "");
   const link = document.createElement("a");
   link.className = "search-result-link";
   link.href = data.url ?? "#";
-  link.append(
-    element("span", "search-result-title", meta.title ?? "Ohne Titel"),
-  );
-  const modified = meta["paper-modified"] ?? "";
-  const date =
-    effectiveSort(state) === "modified" &&
-    !modified.startsWith(BULK_MODIFIED_DATE)
-      ? `Geändert am ${formatDateShort(modified)}`
-      : `Vorlage vom ${formatDateShort(meta["paper-date"]) || "unbekannten Datum"}`;
-  const reference = meta["paper-reference"] ?? "";
-  const base = followUpBase(reference);
+  link.append(element("span", "search-result-title", view.title));
   const identifiers = element("span", "search-result-identifiers", "");
-  if (reference)
+  if (view.reference)
     identifiers.append(
-      element("span", "search-result-reference", reference),
+      element("span", "search-result-reference", view.reference),
       " · ",
     );
-  identifiers.append(
-    [base ? "Folgevorlage" : "", date].filter(Boolean).join(" · "),
-  );
-  if (base) identifiers.title = `Folgevorlage zu ${base}`;
+  identifiers.append(view.identifiers);
+  if (view.identifiersTitle) identifiers.title = view.identifiersTitle;
+  if (view.status)
+    identifiers.append(
+      " · ",
+      element(
+        "span",
+        `search-result-status status-${view.status.tone}`,
+        view.status.label,
+      ),
+    );
   link.append(identifiers);
   const text = cardText(data, state);
   if (text) link.append(text);
-  const districts = meta["paper-districts"]?.trim() ?? "";
-  const faction = contextNames(meta["paper-submitters"] ?? "").join(", ");
-  const office = faction
-    ? ""
-    : leadOffice(meta["paper-organizations"] ?? "", meta["paper-type"] ?? "");
-  const origin = faction || office;
-  if (districts || origin) {
+  if (view.context) {
     // Who the paper comes from is the one fixed point to scan for, so it gets
     // the card's only pill; districts stay plain text beside it.
-    const context = element(
-      "span",
-      "search-result-context",
-      districts ? compactDistricts(districts) : "",
-    );
+    const { districts, origin, title } = view.context;
+    const context = element("span", "search-result-context", districts);
     if (origin) context.append(element("span", "search-result-origin", origin));
-    context.title = [
-      districts ? `Stadtteile (Zuordnungen und Erwähnungen): ${districts}` : "",
-      faction ? `Eingereicht von: ${faction}` : "",
-      office ? `Federführend: ${office}` : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    context.setAttribute("aria-label", context.title);
+    context.title = title;
+    context.setAttribute("aria-label", title);
     link.append(context);
   }
   li.append(link);
@@ -197,9 +189,15 @@ export function initSearchPanel(): void {
   let timer: ReturnType<typeof setTimeout>,
     dateTimer: ReturnType<typeof setTimeout>,
     announceTimer: ReturnType<typeof setTimeout>;
-  let pagefind = loadPagefindModule(root.dataset.baseUrl ?? "/");
-  // Attach immediately: missing bundles must not produce unhandled rejections.
-  void pagefind.catch(() => {});
+  const start = root.querySelector<HTMLElement>("[data-search-start]");
+  // The index is ~800 KB, so it loads with the first search, not the page. A
+  // failed import is forgotten by `loadPagefindModule`, so a retry starts over.
+  const loadPagefind = () => loadPagefindModule(root.dataset.baseUrl ?? "/");
+  /** Fetch the index while the visitor is still typing or picking a filter. */
+  const warmUp = () =>
+    void loadPagefind()
+      .then((module) => module.filters())
+      .catch(() => {});
   /** The visible status updates at once; screen readers hear only the result
    * that is still current once typing settles. */
   function announce(text: string, delay = 900) {
@@ -325,6 +323,10 @@ export function initSearchPanel(): void {
       control(field).setAttribute("aria-invalid", String(invalid));
     dateError.hidden = !invalid;
     renderChips();
+    // Entry points for browsing; they give way once there is a search.
+    if (start)
+      start.hidden =
+        Boolean(state.q || state.sort) || filterFields.some(userSet);
     root.querySelector<HTMLElement>("[data-reset-row]")!.hidden =
       !state.sort && !filterFields.some(userSet);
     syncSave();
@@ -365,6 +367,13 @@ export function initSearchPanel(): void {
     rendered = 0;
     more.hidden = progress.hidden = true;
   }
+  function markViewed() {
+    if (storage)
+      writeSavedSearches(
+        storage,
+        markSavedSearchViewed(readSavedSearches(storage), state),
+      );
+  }
   async function run(mode: "push" | "replace" = "replace") {
     const current = ++token;
     successful = false;
@@ -392,7 +401,7 @@ export function initSearchPanel(): void {
       status.textContent = "Vorlagen werden geladen …";
     root.setAttribute("aria-busy", "true");
     try {
-      const module = await pagefind;
+      const module = await loadPagefind();
       const found = await searchPapers(module, { ...state });
       if (current !== token) return;
       results = found;
@@ -404,28 +413,33 @@ export function initSearchPanel(): void {
       status.textContent = countText;
       announce(countText);
       successful = true;
-      if (storage)
-        writeSavedSearches(
-          storage,
-          markSavedSearchViewed(readSavedSearches(storage), state),
-        );
+      markViewed();
       syncSave();
     } catch (error) {
       if (current !== token) return;
       console.warn("Search failed", error);
       clearResults();
       showError("Die Suche ist momentan nicht verfügbar.", () => {
-        pagefind = loadPagefindModule(root.dataset.baseUrl ?? "/");
-        void pagefind.catch(() => {});
         void run();
       });
     } finally {
       if (current === token) root.setAttribute("aria-busy", "false");
     }
   }
+  /** The prerendered cards have no result set behind them; the first request
+   * for more runs the search they stand for and continues from there. */
+  async function nextBatch() {
+    if (!results.length) {
+      const expected = token + 1;
+      more.disabled = true;
+      await run();
+      if (token !== expected || !successful) return;
+    }
+    await batch();
+  }
   function loadMore() {
     retry.hidden = true;
-    void batch().catch(() =>
+    void nextBatch().catch(() =>
       showError(
         `${countText} · Weitere Treffer konnten nicht geladen werden.`,
         loadMore,
@@ -443,6 +457,8 @@ export function initSearchPanel(): void {
       typing = true;
     }, 180);
   });
+  input.addEventListener("focus", warmUp, { once: true });
+  toggle.addEventListener("click", warmUp, { once: true });
   input.addEventListener("blur", () => (typing = false));
   root.querySelector("form")!.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -525,6 +541,19 @@ export function initSearchPanel(): void {
     sync(true);
     void run();
   });
-  sync(true);
-  void run();
+  // The page ships with the first cards of the unfiltered list. They are the
+  // current results until the URL or the visitor asks for something else.
+  const prerendered =
+    list.childElementCount > 0 && !serializeSearchState(state);
+  if (prerendered) {
+    countText = status.textContent?.trim() ?? "";
+    successful = true;
+    sync(true);
+    markViewed();
+  } else {
+    clearResults();
+    sync(true);
+    void run();
+  }
+  delete root.dataset.searching;
 }

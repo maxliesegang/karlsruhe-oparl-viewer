@@ -27,6 +27,8 @@ Reusable UI components. Prefer extending existing components over creating new o
 | `StadtteilHint.astro`        | One-line, expandable classifier caveat — district pages             |
 | `MeetingDigest.astro`        | Generated sitting preview — shell only, filled at runtime           |
 | `MeetingAgenda.astro`        | Public agenda with links to matching papers                         |
+| `HomeHighlights.astro`       | Home entry points: topics, latest decisions, next agendas           |
+| `SearchResultCard.astro`     | Prerendered result card, twin of the controller's `card()`          |
 | `PaperTimeline.astro`        | Paper lifecycle, consultations, and decisions                       |
 | `RelatedPapers.astro`        | Procedural links + collapsed topical recommendations                |
 
@@ -124,7 +126,7 @@ in `buildMeetingFilterModel`, an attribute on the card, and a branch in
   `astro-pagefind` integration was replaced by `integrations/pagefind-lean.mjs`,
   and its `<Search>` component is intentionally not used
 - Result cards read these `data-pagefind-meta` names:
-  `PaperHeader` sets `paper-type` · `paper-date`;
+  `PaperHeader` sets `paper-type` · `paper-date` · `paper-status`;
   `PaperFacts` sets `paper-reference` · `paper-organizations` ·
   `paper-submitters` · `paper-districts` · `paper-modified` · `paper-created`
 - Where the detail page displays the value, the meta rides on that element so it

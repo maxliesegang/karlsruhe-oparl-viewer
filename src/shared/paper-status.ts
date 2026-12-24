@@ -54,6 +54,8 @@ const OUTCOME_LABELS: Record<ConsultationOutcome, string> = {
 const SCHEDULED_LABEL = "Zur Beratung vorgesehen";
 const PUBLISHED_LABEL = "Veröffentlicht";
 
+const OUTCOMES = Object.keys(OUTCOME_LABELS) as ConsultationOutcome[];
+
 /** Every label a status bar can show; search excerpts strip them. */
 export const PAPER_STATUS_LABELS: readonly string[] = [
   ...Object.values(OUTCOME_LABELS),
@@ -203,11 +205,29 @@ export function derivePaperStatus(
 
   const outcome =
     (highlight && getConsultationOutcome(highlight)) ?? "discussed";
-  return {
-    tone: outcomeTone(outcome),
-    label: OUTCOME_LABELS[outcome],
-    highlight,
-  };
+  return { ...getOutcomeStatus(outcome), highlight };
+}
+
+/** The status one recorded result stands for on its own. */
+export function getOutcomeStatus(
+  outcome: ConsultationOutcome,
+): Pick<PaperStatus, "tone" | "label"> {
+  return { tone: outcomeTone(outcome), label: OUTCOME_LABELS[outcome] };
+}
+
+/**
+ * The status to print on a result card, read back from its indexed label.
+ * "Veröffentlicht" and "Beraten" say only that nothing is recorded yet, so
+ * cards leave them out.
+ */
+export function getCardStatus(
+  label: string | undefined,
+): Pick<PaperStatus, "tone" | "label"> | undefined {
+  if (label === SCHEDULED_LABEL) return { tone: "scheduled", label };
+  const outcome = OUTCOMES.find((key) => OUTCOME_LABELS[key] === label);
+  return outcome && outcome !== "discussed"
+    ? getOutcomeStatus(outcome)
+    : undefined;
 }
 
 function outcomeTone(outcome: ConsultationOutcome): PaperStatusTone {

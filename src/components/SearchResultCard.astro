@@ -1,0 +1,56 @@
+---
+import type { SearchCardView } from "../shared/search-presentation";
+
+/** The build-time twin of `card()` in `search-panel-controller.ts`. Both print
+ * the same `SearchCardView`, so keep their markup identical: the browser
+ * replaces these cards with its own as soon as someone searches. */
+interface Props {
+  view: SearchCardView;
+  href: string;
+  summary: string | undefined;
+}
+
+const { view, href, summary } = Astro.props;
+---
+
+<li class="search-result">
+  <a class="search-result-link" href={href}>
+    <span class="search-result-title">{view.title}</span>
+    <span class="search-result-identifiers" title={view.identifiersTitle}>
+      {view.reference && (
+        <span class="search-result-reference">{view.reference}</span>
+      )}
+      {view.reference && " · "}
+      {view.identifiers}
+      {view.status && " · "}
+      {view.status && (
+        <span class={`search-result-status status-${view.status.tone}`}>
+          {view.status.label}
+        </span>
+      )}
+    </span>
+    {summary && (
+      <span
+        class="search-result-excerpt"
+        title="KI-generierte Zusammenfassung – kann Fehler enthalten"
+      >
+        <span class="search-result-ai">
+          KI<span class="visually-hidden">-Zusammenfassung: </span>
+        </span>
+        {summary}
+      </span>
+    )}
+    {view.context && (
+      <span
+        class="search-result-context"
+        title={view.context.title}
+        aria-label={view.context.title}
+      >
+        {view.context.districts}
+        {view.context.origin && (
+          <span class="search-result-origin">{view.context.origin}</span>
+        )}
+      </span>
+    )}
+  </a>
+</li>

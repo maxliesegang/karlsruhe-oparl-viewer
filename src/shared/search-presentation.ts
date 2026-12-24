@@ -1,4 +1,8 @@
+import { BULK_MODIFIED_DATE } from "./constants.ts";
 import { PLACEHOLDER_OFFICES } from "./paper-presentation.ts";
+import { getCardStatus, type PaperStatus } from "./paper-status.ts";
+import type { SearchSortMode } from "./search-state.ts";
+import { formatDateShort } from "./utils.ts";
 
 /** Trim a repeated title and leading interface labels, without rewriting document prose. */
 export function excerptBodyStart(text: string, title: string): number {
@@ -110,4 +114,70 @@ export function leadOffice(organizations: string, paperType: string): string {
     .map((name) => name.trim())
     .filter((name) => name && !PLACEHOLDER_OFFICES.has(name))
     .join(", ");
+}
+
+/** The facts a result card is built from: Pagefind meta in the browser, the
+ * paper record at build time. Lists are comma-separated names. */
+export interface SearchCardSource {
+  title?: string;
+  reference?: string;
+  type?: string;
+  date?: string;
+  modified?: string;
+  organizations?: string;
+  submitters?: string;
+  districts?: string;
+  status?: string;
+}
+export interface SearchCardView {
+  title: string;
+  reference: string;
+  /** The rest of the line above the title, after the reference. */
+  identifiers: string;
+  identifiersTitle?: string;
+  status?: Pick<PaperStatus, "tone" | "label">;
+  context?: { districts: string; origin: string; title: string };
+}
+/** Everything a card prints except its text, so the prerendered cards and the
+ * ones the browser builds cannot drift apart. */
+export function buildSearchCardView(
+  source: SearchCardSource,
+  sort: SearchSortMode,
+): SearchCardView {
+  const modified = source.modified ?? "";
+  const date =
+    sort === "modified" && !modified.startsWith(BULK_MODIFIED_DATE)
+      ? `Geändert am ${formatDateShort(modified)}`
+      : `Vorlage vom ${formatDateShort(source.date) || "unbekannten Datum"}`;
+  const reference = source.reference ?? "";
+  const base = followUpBase(reference);
+  const districts = source.districts?.trim() ?? "";
+  const faction = contextNames(source.submitters ?? "").join(", ");
+  const office = faction
+    ? ""
+    : leadOffice(source.organizations ?? "", source.type ?? "");
+  const origin = faction || office;
+  return {
+    title: source.title ?? "Ohne Titel",
+    reference,
+    identifiers: [base ? "Folgevorlage" : "", date].filter(Boolean).join(" · "),
+    identifiersTitle: base ? `Folgevorlage zu ${base}` : undefined,
+    status: getCardStatus(source.status?.trim()),
+    context:
+      districts || origin
+        ? {
+            districts: districts ? compactDistricts(districts) : "",
+            origin,
+            title: [
+              districts
+                ? `Stadtteile (Zuordnungen und Erwähnungen): ${districts}`
+                : "",
+              faction ? `Eingereicht von: ${faction}` : "",
+              office ? `Federführend: ${office}` : "",
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          }
+        : undefined,
+  };
 }

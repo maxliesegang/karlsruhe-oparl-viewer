@@ -27,3 +27,7 @@ export const OFFICIAL_RIS_BASE_URL =
  * hours early.
  */
 export const COUNCIL_TIME_ZONE = "Europe/Berlin";
+
+/** The Gemeinderat itself, as opposed to its committees. */
+export const COUNCIL_ORGANIZATION_ID =
+  "https://web2.karlsruhe.de/ris/oparl/bodies/0001/organizations/gr/32130";

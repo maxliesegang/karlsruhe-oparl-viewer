@@ -82,6 +82,24 @@ The compact next-meeting link is a single text line in the page intro. It uses t
 The page carries the next three sessions; an inline script shows the first
 that has not ended, so a stale build never advertises a past session.
 
+## First view without the index
+
+`SearchPanel` prerenders the first 20 cards of its scope (`loadInitialResults`),
+in the same `changed` order the index uses. Without a search in the URL the
+browser keeps them and loads no Pagefind file; focusing the field, opening the
+filters or asking for more results loads the index (~800 KB). A URL that carries
+a search hides the prerendered cards before they paint. Visitors with saved
+searches still load the index for the navigation dot.
+
+`SearchResultCard.astro` and `card()` in the controller print the same
+`buildSearchCardView()`; change their markup together. Cards show the paper
+status from the `paper-status` meta, except "Beraten" and "Veröffentlicht".
+
+The panel's `start` slot holds content for browsing (`HomeHighlights` on the
+home page) and hides while any text, filter or sort is set. Highlights are
+picked by rule in `home-highlights.ts`: the council's last sitting with recorded
+decisions, contested ones first, and the papers on the next agendas.
+
 ## Synonym expansion
 
 `search-synonyms.ts` expands a few whole words in the query (Kita ↔

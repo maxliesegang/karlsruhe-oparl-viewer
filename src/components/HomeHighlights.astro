@@ -1,0 +1,258 @@
+---
+import { COUNCIL_ORGANIZATION_ID } from "../shared/constants";
+import { resolveConsultations } from "../shared/data";
+import {
+  selectLatestDecisions,
+  selectUpcomingPapers,
+} from "../shared/home-highlights";
+import {
+  formatMeetingDayAndTime,
+  formatMeetingName,
+} from "../shared/meeting-presentation";
+import { getPaperDetailStaticPaths } from "../shared/paper-detail-paths";
+import {
+  getConsultationOutcome,
+  getOutcomeStatus,
+} from "../shared/paper-status";
+import {
+  buildMeetingUrl,
+  buildPaperDetailUrl,
+  formatDateLong,
+  getEffectiveMeetingEnd,
+} from "../shared/utils";
+
+const VISIBLE_ITEMS = 4;
+/** Ordinary searches, chosen for broad everyday relevance and good results. */
+const TOPICS = [
+  "Radverkehr",
+  "Wohnungsbau",
+  "Klimaschutz",
+  "Kita",
+  "ÖPNV",
+  "Spielplatz",
+];
+
+const baseUrl = import.meta.env.BASE_URL;
+const entries = await Promise.all(
+  (await getPaperDetailStaticPaths()).map(async ({ props: { paper } }) => ({
+    paper,
+    consultations: await resolveConsultations(paper),
+  })),
+);
+const decisions = selectLatestDecisions(
+  entries,
+  COUNCIL_ORGANIZATION_ID,
+  VISIBLE_ITEMS,
+);
+const lastMeeting = decisions[0]?.meeting;
+// Includes spares: the script below drops sittings that ended since the build.
+const upcoming = selectUpcomingPapers(entries, VISIBLE_ITEMS * 3, 2);
+---
+
+<nav class="topics" aria-label="Themen">
+  <span class="topics-label" aria-hidden="true">
+    Themen:
+  </span>
+  <ul>
+    {TOPICS.map((topic) => (
+      <li>
+        <a href={`${baseUrl}?${new URLSearchParams({ q: topic })}`}>{topic}</a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<div class="highlights">
+  {lastMeeting && (
+    <section class="highlight" aria-labelledby="latest-decisions">
+      <h2 id="latest-decisions">Zuletzt im Gemeinderat entschieden</h2>
+      <ul>
+        {decisions.map(({ paper, resolved }) => {
+          const { label, tone } = getOutcomeStatus(
+            getConsultationOutcome(resolved)!,
+          );
+          return (
+            <li>
+              <a href={buildPaperDetailUrl(baseUrl, paper.routeReference)}>
+                <span class="highlight-title">{paper.name}</span>
+                <span class={`highlight-meta tone-${tone}`}>{label}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <a class="highlight-more" href={buildMeetingUrl(baseUrl, lastMeeting)}>
+        Ganze Sitzung vom {formatDateLong(lastMeeting.start)} →
+      </a>
+    </section>
+  )}
+  {upcoming.length > 0 && (
+    <section
+      class="highlight"
+      aria-labelledby="upcoming-papers"
+      data-upcoming-papers={VISIBLE_ITEMS}
+    >
+      <h2 id="upcoming-papers">Demnächst beraten</h2>
+      <ul>
+        {upcoming.map(({ paper, meeting }, index) => (
+          <li
+            data-ends={getEffectiveMeetingEnd(
+              meeting.start,
+              meeting.end,
+            ).toISOString()}
+            hidden={index >= VISIBLE_ITEMS}
+          >
+            <a href={buildPaperDetailUrl(baseUrl, paper.routeReference)}>
+              <span class="highlight-title">{paper.name}</span>
+              <span class="highlight-meta">
+                {formatMeetingDayAndTime(meeting.start).day} ·{" "}
+                {formatMeetingName(meeting.name)}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <a class="highlight-more" href={`${baseUrl}sitzungen`}>
+        Alle kommenden Sitzungen →
+      </a>
+    </section>
+  )}
+</div>
+<script is:inline>
+  (() => {
+    const section = document.querySelector("[data-upcoming-papers]");
+    if (!section) return;
+    let left = Number(section.dataset.upcomingPapers);
+    let shown = 0;
+    for (const item of section.querySelectorAll("[data-ends]")) {
+      const visible = Date.parse(item.dataset.ends) > Date.now() && left-- > 0;
+      item.hidden = !visible;
+      if (visible) shown++;
+    }
+    section.hidden = !shown;
+  })();
+</script>
+
+<h2 class="list-heading">Neu und geändert</h2>
+
+<style>
+  .topics {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 0.88rem;
+  }
+
+  .topics-label {
+    color: var(--color-text-muted);
+  }
+
+  .topics ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .topics a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-link);
+    text-decoration: none;
+  }
+
+  .topics a:hover {
+    background: var(--color-bg-hover);
+    text-decoration: underline;
+  }
+
+  .highlights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 24px 32px;
+    margin-top: 24px;
+  }
+
+  .highlight {
+    min-width: 0;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.4;
+  }
+
+  .highlight ul {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .highlight li {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .highlight li a {
+    display: grid;
+    gap: 2px;
+    padding: 10px 0;
+    text-decoration: none;
+  }
+
+  .highlight-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    color: var(--color-link);
+    font-size: 0.95rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .highlight li a:hover .highlight-title,
+  .highlight-more:hover {
+    text-decoration: underline;
+  }
+
+  .highlight-meta {
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+  }
+
+  .tone-approved {
+    color: var(--color-success);
+    font-weight: 600;
+  }
+
+  .tone-rejected {
+    color: var(--color-danger);
+    font-weight: 600;
+  }
+
+  .highlight-more {
+    display: inline-block;
+    padding: 10px 0;
+    color: var(--color-link);
+    font-size: 0.88rem;
+    text-decoration: none;
+  }
+
+  .list-heading {
+    margin-top: 20px;
+  }
+
+  @media (max-width: 540px) {
+    .topics {
+      flex-direction: column;
+      gap: 6px;
+    }
+  }
+</style>

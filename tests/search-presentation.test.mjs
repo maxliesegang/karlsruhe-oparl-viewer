@@ -9,6 +9,7 @@ import {
   excerptLeadStart,
   summaryFromContent,
   leadOffice,
+  buildSearchCardView,
 } from "../src/shared/search-presentation.ts";
 test("remove a repeated title and adjacent interface labels from a real excerpt pattern", () => {
   const title =
@@ -125,4 +126,36 @@ test("the lead office names only administration papers and skips placeholders", 
   assert.equal(leadOffice("Ortsverwaltung Grötzingen", "Antrag"), "");
   assert.equal(leadOffice("Stadtkämmerei", "Haushalt THH 4100"), "");
   assert.equal(leadOffice("Stadtkämmerei", ""), "");
+});
+
+test("cards name an informative status and omit an empty one", () => {
+  const status = (label) =>
+    buildSearchCardView({ status: label }, "date").status;
+  assert.deepEqual(status("Abgelehnt"), {
+    tone: "rejected",
+    label: "Abgelehnt",
+  });
+  assert.equal(status("Zur Beratung vorgesehen").tone, "scheduled");
+  assert.equal(status("Beraten"), undefined);
+  assert.equal(status("Veröffentlicht"), undefined);
+  // An index built before the field existed.
+  assert.equal(status(undefined), undefined);
+});
+
+test("card dates follow the sort and never present the import as an edit", () => {
+  const view = (modified, sort) =>
+    buildSearchCardView(
+      { reference: "2026/0001/1", date: "2026-02-03", modified },
+      sort,
+    ).identifiers;
+  const edited = "2026-10-20T10:00:00+02:00";
+  assert.equal(
+    view(edited, "modified"),
+    "Folgevorlage · Geändert am 20.10.2026",
+  );
+  assert.equal(view(edited, "date"), "Folgevorlage · Vorlage vom 03.02.2026");
+  assert.equal(
+    view("2025-03-03T10:00:00+01:00", "modified"),
+    "Folgevorlage · Vorlage vom 03.02.2026",
+  );
 });

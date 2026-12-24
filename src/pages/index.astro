@@ -1,8 +1,13 @@
 ---
+import {
+  COUNCIL_ORGANIZATION_ID,
+  COUNCIL_TIME_ZONE,
+} from "../shared/constants";
 import { getUpcomingMeetings } from "../shared/data";
 import { buildMeetingUrl } from "../shared/utils";
 import Layout from "../layouts/Layout.astro";
 import PageContainer from "../components/PageContainer.astro";
+import HomeHighlights from "../components/HomeHighlights.astro";
 import SearchPanel from "../components/SearchPanel.astro";
 import { resolvePagefindAvailability } from "../shared/pagefind-server";
 
@@ -12,14 +17,10 @@ const pagefind = resolvePagefindAvailability(import.meta.env.SKIP_PAGEFIND, {
 // A few sessions ahead, so the page stays correct between builds: the inline
 // script below shows the first that has not yet ended.
 const nextMeetings = (await getUpcomingMeetings())
-  .filter((meeting) =>
-    meeting.organization?.includes(
-      "https://web2.karlsruhe.de/ris/oparl/bodies/0001/organizations/gr/32130",
-    ),
-  )
+  .filter((meeting) => meeting.organization?.includes(COUNCIL_ORGANIZATION_ID))
   .slice(0, 3);
 const formatMeetingStart = new Intl.DateTimeFormat("de-DE", {
-  timeZone: "Europe/Berlin",
+  timeZone: COUNCIL_TIME_ZONE,
   weekday: "short",
   day: "numeric",
   month: "short",
@@ -58,9 +59,9 @@ const structuredData = siteUrl
   <PageContainer class="search-page" width="search">
     <header class="search-intro">
       <div class="search-heading">
-        <h1 class="page-header">Vorlagen durchsuchen</h1>
+        <h1 class="page-header">Was entscheidet Karlsruhe?</h1>
         <p class="search-tagline">
-          Themen, Anträge und Entscheidungen aus Karlsruhe.
+          Vorlagen, Anträge und Beschlüsse aus dem Gemeinderat durchsuchen.
         </p>
       </div>
       {nextMeetings.map((meeting, index) => (
@@ -89,7 +90,9 @@ const structuredData = siteUrl
       </script>
     </header>
     {pagefind.enabled ? (
-      <SearchPanel />
+      <SearchPanel>
+        <HomeHighlights slot="start" />
+      </SearchPanel>
     ) : (
       <p class="empty-state" role="status">
         {pagefind.disabledMessage}

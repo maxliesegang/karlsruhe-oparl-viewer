@@ -1,12 +1,18 @@
 ---
 import FilterSelect from "./FilterSelect.astro";
-import { loadSearchIndex } from "../shared/search-index";
+import SearchResultCard from "./SearchResultCard.astro";
+import { loadInitialResults, loadSearchIndex } from "../shared/search-index";
+import { buildPaperDetailUrl } from "../shared/utils";
 import type { SearchState } from "../shared/search-state";
 interface Props {
   scope?: Partial<SearchState>;
 }
 const { scope = {} } = Astro.props;
 const { options } = await loadSearchIndex();
+const initial = await loadInitialResults(scope);
+const baseUrl = import.meta.env.BASE_URL;
+const hasMore = initial.total > initial.cards.length;
+const formatCount = (count: number) => count.toLocaleString("de-DE");
 ---
 
 <section
@@ -16,6 +22,15 @@ const { options } = await loadSearchIndex();
   data-base-url={import.meta.env.BASE_URL}
   data-scope={JSON.stringify(scope)}
 >
+  {/* A link that carries a search must not flash the unfiltered list first. */}
+  <script is:inline>
+    if (
+      /[?&](q|district|faction|from|to|committee|type|year|sort)=[^&]/.test(
+        location.search,
+      )
+    )
+      document.currentScript.parentElement.dataset.searching = "";
+  </script>
   <form class="search-form" role="search" data-search-form>
     <svg
       class="search-icon"
@@ -165,10 +180,15 @@ const { options } = await loadSearchIndex();
       </button>
     </div>
   </div>
+  {Astro.slots.has("start") && (
+    <div class="search-start" data-search-start>
+      <slot name="start" />
+    </div>
+  )}
   <div class="search-results-heading">
     <div class="search-status-row">
       <p class="search-status" data-search-status>
-        Vorlagen werden geladen …
+        {formatCount(initial.total)} Vorlagen
       </p>
       <button class="search-retry" type="button" data-retry hidden>
         Erneut versuchen
@@ -207,13 +227,24 @@ const { options } = await loadSearchIndex();
     </a>
   </div>
   <p class="visually-hidden" role="status" data-search-announce></p>
-  <ol class="search-results" data-search-results></ol>
-  <p class="search-progress" data-search-progress hidden></p>
+  <ol class="search-results" data-search-results>
+    {initial.cards.map(({ view, summary, reference }) => (
+      <SearchResultCard
+        view={view}
+        summary={summary}
+        href={buildPaperDetailUrl(baseUrl, reference)}
+      />
+    ))}
+  </ol>
+  <p class="search-progress" data-search-progress hidden={!hasMore}>
+    {formatCount(initial.cards.length)} von {formatCount(initial.total)}{" "}
+    angezeigt
+  </p>
   <button
     class="search-load-trigger"
     type="button"
     data-search-load-trigger
-    hidden
+    hidden={!hasMore}
   >
     Weitere Treffer laden
   </button>
@@ -599,6 +630,15 @@ const { options } = await loadSearchIndex();
     opacity: 0.55;
     transition: opacity 0.15s 0.1s;
   }
+  .search-panel[data-searching]
+    :is(
+      .search-start,
+      .search-results,
+      .search-progress,
+      .search-load-trigger
+    ) {
+    display: none;
+  }
   .search-panel .search-results:empty {
     display: none;
   }
@@ -650,6 +690,21 @@ const { options } = await loadSearchIndex();
   .search-panel .search-result-reference {
     color: var(--color-text);
     font-weight: 600;
+  }
+  /* Words carry the status; colour only repeats it. No pill, so the origin
+     stays the card's one fixed point. */
+  .search-panel .search-result-status {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+  .search-panel .search-result-status.status-approved {
+    color: var(--color-success);
+  }
+  .search-panel .search-result-status.status-rejected {
+    color: var(--color-danger);
+  }
+  .search-panel .search-result-status.status-scheduled {
+    color: var(--color-info);
   }
   .search-panel .search-result-context {
     display: flex;

@@ -6,6 +6,8 @@ export const filterFields = [
   "committee",
   "type",
 ] as const;
+/** Cards per batch; the build prerenders the first one. */
+export const SEARCH_RESULT_BATCH_SIZE = 20;
 export type FilterField = (typeof filterFields)[number];
 export type SearchSortMode = "relevance" | "date" | "modified";
 export interface SearchState {

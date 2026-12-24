@@ -29,6 +29,7 @@ Data fetching, caching, filtering logic, utilities, and TypeScript types.
 | `utils.ts`                      | URL, date, and slug helpers                              |
 | `pagefind-client.ts`            | Pagefind module loading, search types, freshness stats   |
 | `pagefind-config.ts`            | Search panel selectors, sort presets, build-time flag    |
+| `home-highlights.ts`            | Picks latest decisions and next papers for the home page |
 | `search-panel-controller.ts`    | Search box behaviour and result card rendering           |
 | `saved-searches.ts`             | Saved search logic                                       |
 | `types/`                        | All TypeScript type contracts                            |

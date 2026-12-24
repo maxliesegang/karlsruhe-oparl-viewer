@@ -68,7 +68,9 @@ const meetingSlot = formatMeetingSlot(
        the fold, not four sections down. Pagefind ignores it for that reason —
        the timeline is the copy that gets indexed. */}
   <p class:list={["paper-status-bar", `tone-${status.tone}`]}>
-    <span class="status-label">{status.label}</span>
+    <span class="status-label" data-pagefind-meta="paper-status">
+      {status.label}
+    </span>
     {status.highlight && (
       <span class="status-detail" data-pagefind-ignore>
         {result && <strong class="status-result">{result}</strong>}
