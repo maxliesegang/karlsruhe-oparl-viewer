@@ -55,9 +55,10 @@ export default defineConfig({
   vite: {
     build: {
       // Small scripts are inlined into every page by default. The site hint
-      // ships on all ~30k pages, so serve it as one cached file instead.
+      // and the share button ship on thousands of pages, so serve each as one
+      // cached file instead.
       assetsInlineLimit: (filePath) =>
-        filePath.includes("SiteHint") ? false : undefined,
+        /SiteHint|ShareButton/.test(filePath) ? false : undefined,
     },
   },
 });

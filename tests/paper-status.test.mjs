@@ -5,6 +5,7 @@ import {
   isDecision,
   PAPER_STATUS_LABELS,
 } from "../src/shared/paper-status.ts";
+import { STATUS_EXPLANATIONS } from "../src/shared/status-explanations.ts";
 import { excerptBodyStart } from "../src/shared/search-presentation.ts";
 
 const NOW = Date.parse("2026-11-01T12:00:00Z");
@@ -96,4 +97,11 @@ test("search excerpts skip every status label", () => {
       "Der eigentliche Text",
     );
   }
+});
+
+test("the help page explains exactly the labels in use", () => {
+  assert.deepEqual(
+    Object.keys(STATUS_EXPLANATIONS).sort(),
+    [...PAPER_STATUS_LABELS].sort(),
+  );
 });

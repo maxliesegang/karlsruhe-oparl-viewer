@@ -1,0 +1,88 @@
+---
+/**
+ * Passes on the page's canonical address: the system share sheet on touch
+ * devices, a copied link elsewhere. Hidden until the script knows that one of
+ * the two works.
+ */
+---
+
+<button class="share-button" type="button" data-share hidden>
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+    <path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"></path>
+  </svg>
+  <span data-share-label aria-live="polite"></span>
+</button>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>("[data-share]");
+  const label = button?.querySelector<HTMLElement>("[data-share-label]");
+  // Desktop browsers offer a share sheet too, but there a link to paste into a
+  // mail or chat is the quicker way.
+  const useSheet =
+    "share" in navigator && matchMedia("(pointer: coarse)").matches;
+  if (button && label && (useSheet || navigator.clipboard)) {
+    const idle = useSheet ? "Teilen" : "Link kopieren";
+    let timer: ReturnType<typeof setTimeout>;
+    label.textContent = idle;
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      const url =
+        document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+          ?.href ?? location.href;
+      if (useSheet) {
+        const title =
+          document.querySelector("h1")?.textContent?.trim() ?? document.title;
+        // Rejects when the visitor closes the sheet, which needs no message.
+        await navigator.share({ title, url }).catch(() => {});
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        label.textContent = "Link kopiert";
+      } catch {
+        label.textContent = "Kopieren nicht möglich";
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => (label.textContent = idle), 2500);
+    });
+  }
+</script>
+
+<style>
+  .share-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--color-link);
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .share-button[hidden] {
+    display: none;
+  }
+
+  .share-button:hover {
+    background: var(--color-bg-hover);
+  }
+
+  .share-button svg {
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+
+  @media (pointer: coarse) {
+    .share-button {
+      min-height: 44px;
+    }
+  }
+</style>

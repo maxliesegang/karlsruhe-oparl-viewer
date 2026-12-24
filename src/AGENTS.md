@@ -25,6 +25,8 @@ Route entrypoints in `src/pages/`. Each file maps to a URL path.
 | `pages/vorlage/[reference].astro`     | `/vorlage/[reference]`         | Legacy redirect → `/vorlagen/[reference]`    |
 | `pages/gespeicherte-suchen.astro`     | `/gespeicherte-suchen`         | Saved searches                               |
 | `pages/feeds.astro`                   | `/feeds`                       | Feeds by committee and district              |
+| `pages/so-funktionierts.astro`        | `/so-funktionierts`            | Council process, status labels, glossary     |
+| `pages/ueber.astro`                   | `/ueber`                       | Source, AI use, limits, privacy, contact     |
 | `pages/sitzungen.astro`               | `/sitzungen`                   | Upcoming meetings (default meeting view)     |
 | `pages/sitzungen/archiv.astro`        | `/sitzungen/archiv`            | Archive overview — years + latest sittings   |
 | `pages/sitzungen/archiv/[jahr].astro` | `/sitzungen/archiv/[jahr]`     | Past meetings of one calendar year           |
@@ -48,7 +50,8 @@ Current legacy routes: `pages/vorlagen[year].astro` and `pages/vorlage/[referenc
 ## Adding New Pages
 
 - Reuse `Layout` (shell), `PageContainer` (width), and `PaperListPage` (list skeleton) from `src/components/`
-- Keep labels and copy in German
+- Keep labels and copy in German; address readers with "Sie"
+- `/ueber#daten` states what the site stores and requests. Update it with any new external request, storage key, or tracker
 - If the page hosts an interactive list, wrap it with `data-pagefind-ignore`
 - Meeting pages are excluded from Pagefind so search and saved-search freshness remain paper-only
 

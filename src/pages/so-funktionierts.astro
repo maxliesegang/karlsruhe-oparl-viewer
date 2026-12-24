@@ -1,0 +1,127 @@
+---
+import InfoPage from "../components/InfoPage.astro";
+import { PAPER_STATUS_LABELS } from "../shared/paper-status";
+import { STATUS_EXPLANATIONS } from "../shared/status-explanations";
+
+const baseUrl = import.meta.env.BASE_URL;
+
+const terms: { term: string; text: string }[] = [
+  {
+    term: "Vorlage",
+    text: "Das Dokument, über das beraten wird. Jede Vorlage hat eine Nummer, zum Beispiel 2026/0778. Eine angehängte Zahl wie in 2026/0778/1 kennzeichnet eine spätere Vorlage zum selben Thema.",
+  },
+  {
+    term: "Beschlussvorlage",
+    text: "Ein Vorschlag der Stadtverwaltung, über den ein Gremium entscheiden soll.",
+  },
+  {
+    term: "Informationsvorlage",
+    text: "Ein Bericht der Verwaltung. Er informiert, eine Entscheidung ist nicht nötig.",
+  },
+  {
+    term: "Antrag",
+    text: "Eine Forderung von Fraktionen oder einzelnen Mitgliedern des Rats. Die Verwaltung nimmt dazu Stellung.",
+  },
+  {
+    term: "Änderungs- oder Ergänzungsantrag",
+    text: "Will eine vorliegende Vorlage ändern oder erweitern. Darüber wird getrennt abgestimmt, deshalb kann er abgelehnt und die Vorlage trotzdem beschlossen werden.",
+  },
+  {
+    term: "Anfrage",
+    text: "Fragen an die Verwaltung, die sie schriftlich beantwortet. Abgestimmt wird darüber nicht.",
+  },
+  {
+    term: "Gremium",
+    text: "Oberbegriff für Gemeinderat, Ausschüsse, Ortschaftsräte und Beiräte.",
+  },
+  {
+    term: "Ausschuss",
+    text: "Ein kleinerer Kreis von Ratsmitgliedern für ein Fachgebiet, etwa Planung oder Soziales. Manche Fragen entscheidet er selbst, andere bereitet er für den Gemeinderat vor.",
+  },
+  {
+    term: "Ortschaftsrat",
+    text: "Die gewählte Vertretung einzelner Stadtteile, zum Beispiel Durlach oder Neureut. Er berät über Themen, die den Ort betreffen.",
+  },
+  {
+    term: "TOP",
+    text: "Tagesordnungspunkt. TOP 5 ist der fünfte Punkt einer Sitzung.",
+  },
+  {
+    term: "Offenlage",
+    text: "Unterlagen liegen zur Einsicht aus. Einfache Themen können so ohne Aussprache beschlossen werden. Bei Bebauungsplänen kann die Öffentlichkeit in dieser Zeit Stellung nehmen.",
+  },
+  {
+    term: "Federführend, unter Leitung von",
+    text: "Das Amt, das die Vorlage in der Verwaltung bearbeitet.",
+  },
+];
+---
+
+<InfoPage
+  title="So entscheidet der Gemeinderat"
+  description="Wie aus einer Vorlage ein Beschluss wird und was Begriffe wie Vorberatung, Kenntnisnahme oder TOP bedeuten – kurz erklärt für Karlsruhe."
+>
+  <p>
+    Der Gemeinderat ist die gewählte Vertretung der Karlsruherinnen und
+    Karlsruher. Er entscheidet über wichtige Fragen der Stadt, vom Haushalt bis
+    zum Radweg. Den Vorsitz hat der Oberbürgermeister oder die
+    Oberbürgermeisterin, mit eigener Stimme.
+  </p>
+
+  <h2 id="ablauf">Von der Idee zum Beschluss</h2>
+  <ol>
+    <li>
+      <strong>Vorlage:</strong> Die Verwaltung macht einen Vorschlag, oder
+      Ratsmitglieder stellen einen Antrag.
+    </li>
+    <li>
+      <strong>Vorberatung:</strong> Oft berät zuerst ein Ausschuss oder ein
+      Ortschaftsrat. Er gibt eine Empfehlung ab.
+    </li>
+    <li>
+      <strong>Entscheidung:</strong> Der Gemeinderat oder ein zuständiger
+      Ausschuss stimmt ab.
+    </li>
+    <li>
+      <strong>Umsetzung:</strong> Die Verwaltung führt den Beschluss aus.
+    </li>
+  </ol>
+  <p>
+    Nicht jede Vorlage durchläuft alle Schritte. Welche es waren, steht auf
+    jeder Vorlagenseite unter „Verlauf“.
+  </p>
+
+  <h2 id="status">Was der Status bedeutet</h2>
+  <dl>
+    {PAPER_STATUS_LABELS.map((label) => (
+      <Fragment>
+        <dt>{label}</dt>
+        <dd>{STATUS_EXPLANATIONS[label]}</dd>
+      </Fragment>
+    ))}
+  </dl>
+  <p>
+    Der Status wird automatisch aus dem amtlichen Ergebnis abgeleitet. Der
+    genaue Wortlaut steht daneben. Fehlt ein Ergebnis, wurde es im
+    Ratsinformationssystem oft nur nicht eingetragen, vor allem bei
+    Ortschaftsräten.
+  </p>
+
+  <h2 id="begriffe">Begriffe kurz erklärt</h2>
+  <dl>
+    {terms.map(({ term, text }) => (
+      <Fragment>
+        <dt>{term}</dt>
+        <dd>{text}</dd>
+      </Fragment>
+    ))}
+  </dl>
+
+  <h2 id="dabei-sein">Selbst dabei sein</h2>
+  <p>
+    Sitzungen des Gemeinderats sind grundsätzlich öffentlich, Sie können also
+    einfach zuhören. Nur einzelne Punkte werden nicht öffentlich beraten, etwa
+    Personalfragen. Ort und Zeit stehen bei den{" "}
+    <a href={`${baseUrl}sitzungen`}>kommenden Sitzungen</a>.
+  </p>
+</InfoPage>

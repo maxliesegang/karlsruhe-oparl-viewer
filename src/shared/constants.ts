@@ -31,3 +31,7 @@ export const COUNCIL_TIME_ZONE = "Europe/Berlin";
 /** The Gemeinderat itself, as opposed to its committees. */
 export const COUNCIL_ORGANIZATION_ID =
   "https://web2.karlsruhe.de/ris/oparl/bodies/0001/organizations/gr/32130";
+
+/** Public place to report errors in the site or its data. */
+export const ISSUES_URL =
+  "https://github.com/maxliesegang/karlsruhe-oparl-viewer/issues";

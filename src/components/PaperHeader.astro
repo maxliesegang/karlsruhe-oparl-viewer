@@ -1,4 +1,5 @@
 ---
+import ShareButton from "./ShareButton.astro";
 import { calendarDate } from "../shared/search-state";
 import { formatMeetingName } from "../shared/meeting-presentation";
 import type { Paper } from "../shared/types";
@@ -84,6 +85,12 @@ const meetingSlot = formatMeetingSlot(
       </span>
     )}
   </p>
+  <div class="paper-actions" data-pagefind-ignore>
+    <ShareButton />
+    <a class="status-help" href={`${baseUrl}so-funktionierts#status`}>
+      Was bedeutet der Status?
+    </a>
+  </div>
 </header>
 
 <style>
@@ -104,6 +111,19 @@ const meetingSlot = formatMeetingSlot(
     border-left: 3px solid currentColor;
     font-size: 0.95rem;
     line-height: 1.45;
+  }
+
+  .paper-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 12px;
+  }
+
+  .status-help {
+    color: var(--color-link);
+    font-size: 0.85rem;
   }
 
   .status-label {

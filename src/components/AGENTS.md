@@ -27,6 +27,8 @@ Reusable UI components. Prefer extending existing components over creating new o
 | `StadtteilHint.astro`        | One-line, expandable classifier caveat — district pages             |
 | `MeetingDigest.astro`        | Generated sitting preview — shell only, filled at runtime           |
 | `MeetingAgenda.astro`        | Public agenda with links to matching papers                         |
+| `InfoPage.astro`             | Prose shell for `/so-funktionierts` and `/ueber`                    |
+| `ShareButton.astro`          | Share sheet on touch, copy link elsewhere (canonical URL)           |
 | `HomeHighlights.astro`       | Home entry points: topics, latest decisions, next agendas           |
 | `SearchResultCard.astro`     | Prerendered result card, twin of the controller's `card()`          |
 | `PaperTimeline.astro`        | Paper lifecycle, consultations, and decisions                       |

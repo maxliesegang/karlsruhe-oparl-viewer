@@ -1,0 +1,91 @@
+---
+import InfoPage from "../components/InfoPage.astro";
+import { ISSUES_URL, OFFICIAL_RIS_BASE_URL } from "../shared/constants";
+
+const baseUrl = import.meta.env.BASE_URL;
+---
+
+<InfoPage
+  title="Über das Projekt"
+  description="Woher die Daten des GemeinderatsRadars stammen, was automatisch erzeugt wird, wo die Grenzen liegen und welche Daten beim Besuch anfallen."
+>
+  <p>
+    GemeinderatsRadar macht die öffentlichen Unterlagen des Karlsruher
+    Gemeinderats leichter auffindbar. Es ist ein privates Projekt und{" "}
+    <strong>kein Angebot der Stadt Karlsruhe</strong>.
+  </p>
+
+  <h2 id="quelle">Woher die Daten kommen</h2>
+  <p>
+    Alle Vorlagen, Sitzungen und Ergebnisse stammen aus dem{" "}
+    <a href={`${OFFICIAL_RIS_BASE_URL}start`}>
+      Ratsinformationssystem der Stadt
+    </a>
+    . Sie werden mehrmals täglich automatisch übernommen. Maßgeblich sind immer
+    die Originaldokumente, die auf jeder Seite verlinkt sind.
+  </p>
+
+  <h2 id="ki">Was eine KI geschrieben hat</h2>
+  <p>
+    Zusammenfassungen, Kernpunkte und die Vorschau auf Sitzungen erstellt ein
+    Sprachmodell. Sie sind als KI-Texte gekennzeichnet und werden nicht einzeln
+    geprüft. Sie können Fehler enthalten, deshalb lohnt sich bei wichtigen
+    Fragen der Blick ins Original.
+  </p>
+
+  <h2 id="grenzen">Was Sie beachten sollten</h2>
+  <ul>
+    <li>
+      <strong>Stadtteile</strong> werden zugeordnet, wenn sie im Text vorkommen.
+      Das heißt nicht immer, dass die Vorlage den Stadtteil betrifft.
+    </li>
+    <li>
+      <strong>Ergebnisse</strong> fehlen teilweise, weil sie im
+      Ratsinformationssystem nicht eingetragen sind.
+    </li>
+    <li>
+      <strong>Nicht öffentliche</strong> Unterlagen und Beratungen sind hier
+      nicht enthalten.
+    </li>
+  </ul>
+  <p>
+    Was der Status einer Vorlage bedeutet, steht unter{" "}
+    <a href={`${baseUrl}so-funktionierts#status`}>
+      So entscheidet der Gemeinderat
+    </a>
+    .
+  </p>
+
+  <h2 id="daten">Welche Daten beim Besuch anfallen</h2>
+  <ul>
+    <li>
+      Diese Website setzt keine Cookies, keine Werbung und keine
+      Besuchsstatistik ein. Es gibt keine Konten.
+    </li>
+    <li>
+      Gespeicherte Suchen liegen nur in Ihrem Browser. Auf anderen Geräten sind
+      sie nicht verfügbar, und beim Löschen der Browserdaten verschwinden sie.
+    </li>
+    <li>
+      Die Suche selbst läuft in Ihrem Browser. Suchbegriffe stehen in der
+      Adresszeile, damit sich eine Suche als Link weitergeben lässt. Wird ein
+      solcher Link geöffnet, erhält GitHub die Adresse samt Suchbegriff.
+    </li>
+    <li>
+      Die Seiten liegen bei GitHub Pages. GitHub verarbeitet beim Abruf
+      technische Daten wie Ihre IP-Adresse. Das gilt auch, wenn Sie eine
+      Änderungshistorie öffnen, denn sie wird direkt von GitHub geladen. Mehr
+      dazu in der{" "}
+      <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">
+        Datenschutzerklärung von GitHub
+      </a>
+      .
+    </li>
+  </ul>
+
+  <h2 id="kontakt">Fehler gefunden?</h2>
+  <p>
+    Hinweise und Ideen können Sie <a href={ISSUES_URL}>auf GitHub melden</a>.
+    Dafür ist ein GitHub-Konto nötig. Dort ist auch der Quellcode öffentlich.
+  </p>
+</InfoPage>

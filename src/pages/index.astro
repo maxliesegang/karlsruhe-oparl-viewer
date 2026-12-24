@@ -61,7 +61,8 @@ const structuredData = siteUrl
       <div class="search-heading">
         <h1 class="page-header">Was entscheidet Karlsruhe?</h1>
         <p class="search-tagline">
-          Vorlagen, Anträge und Beschlüsse aus dem Gemeinderat durchsuchen.
+          Vorlagen, Anträge und Beschlüsse aus dem Gemeinderat durchsuchen.{" "}
+          <a href={`${baseUrl}so-funktionierts`}>So entscheidet der Rat</a>
         </p>
       </div>
       {nextMeetings.map((meeting, index) => (
@@ -145,6 +146,10 @@ const structuredData = siteUrl
     margin: 0;
     text-align: left;
     font-size: clamp(1.4rem, 1.2rem + 0.7vw, 1.8rem);
+  }
+
+  .search-tagline a {
+    color: var(--color-link);
   }
 
   .search-tagline {
