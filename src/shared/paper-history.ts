@@ -130,8 +130,8 @@ export function diffPaperHistory(
   // One row per added or removed entry instead of reprinting the whole list.
   for (const [key, label] of [
     ["underDirectionOf", "Federführung"],
-    ["superordinatedPaper", "Übergeordnete Vorlage"],
-    ["subordinatedPaper", "Zugehörige Vorlage"],
+    ["superordinatedPaper", "Änderungsantrag oder Nachtrag"],
+    ["subordinatedPaper", "Bezieht sich auf"],
   ]) {
     const oldItems = new Set(strings(before[key]));
     const newItems = new Set(strings(after[key]));

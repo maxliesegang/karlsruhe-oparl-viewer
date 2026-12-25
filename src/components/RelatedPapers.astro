@@ -1,44 +1,41 @@
 ---
 import type { Paper } from "../shared/types";
-import { buildPaperDetailUrl, formatDateShort } from "../shared/utils";
+import type { RelatedPaperGroup } from "../shared/paper-relations";
+import RelatedPaperList from "./RelatedPaperList.astro";
 
 interface Props {
-  superordinated: Paper[];
-  subordinated: Paper[];
+  groups: RelatedPaperGroup[];
   similar: Paper[];
 }
 
-const { superordinated, subordinated, similar } = Astro.props;
-const baseUrl = import.meta.env.BASE_URL;
-const groups = [
-  { heading: "Übergeordnete Vorlagen", papers: superordinated },
-  { heading: "Nachträge und zugehörige Vorlagen", papers: subordinated },
-].filter((group) => group.papers.length > 0);
+const { groups, similar } = Astro.props;
+/** One status report is named in 91 papers; longer groups fold after this many. */
+const VISIBLE_PAPERS = 5;
 const SimilarHeading = groups.length > 0 ? "h3" : "h2";
 ---
 
 {(groups.length > 0 || similar.length > 0) && (
   <section class="section-card related-papers" data-pagefind-ignore>
-    {groups.length > 0 && (
-      <h2 class="section-heading">Zusammengehörige Vorlagen</h2>
-    )}
+    {groups.length > 0 && <h2 class="section-heading">Verbundene Vorlagen</h2>}
     {groups.length > 0 && (
       <div class="related-groups">
-        {groups.map((group) => (
+        {groups.map(({ heading, note, papers }) => (
           <div>
-            <h3>{group.heading}</h3>
-            <ul>
-              {group.papers.map((paper) => (
-                <li>
-                  <a href={buildPaperDetailUrl(baseUrl, paper.routeReference)}>
-                    <span>{paper.name}</span>
-                    <small>
-                      {paper.reference} · {paper.paperType}
-                    </small>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <h3>{heading}</h3>
+            {note && <p>{note}</p>}
+            <RelatedPaperList
+              papers={papers.slice(0, VISIBLE_PAPERS)}
+              showType
+            />
+            {papers.length > VISIBLE_PAPERS && (
+              <details class="related-more">
+                <summary>{papers.length - VISIBLE_PAPERS} weitere</summary>
+                <RelatedPaperList
+                  papers={papers.slice(VISIBLE_PAPERS)}
+                  showType
+                />
+              </details>
+            )}
           </div>
         ))}
       </div>
@@ -56,20 +53,7 @@ const SimilarHeading = groups.length > 0 ? "h3" : "h2";
           </SimilarHeading>
         </summary>
         <p>Automatisch nach inhaltlicher Ähnlichkeit ausgewählt.</p>
-        <ul>
-          {similar.map((paper) => (
-            <li>
-              <a href={buildPaperDetailUrl(baseUrl, paper.routeReference)}>
-                <span>{paper.name}</span>
-                <small>
-                  {[paper.reference, formatDateShort(paper.date)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </small>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <RelatedPaperList papers={similar} />
       </details>
     )}
   </section>
@@ -122,6 +106,10 @@ const SimilarHeading = groups.length > 0 ? "h3" : "h2";
     color: var(--color-text-muted);
   }
 
+  .similar-papers p {
+    margin-top: 10px;
+  }
+
   .similar-papers.has-relations {
     margin-top: 16px;
     padding-top: 14px;
@@ -129,7 +117,7 @@ const SimilarHeading = groups.length > 0 ? "h3" : "h2";
   }
 
   /* Same caret as the "Änderungshistorie" card, not the native marker. */
-  .similar-papers summary {
+  .related-papers summary {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -139,11 +127,11 @@ const SimilarHeading = groups.length > 0 ? "h3" : "h2";
     list-style: none;
   }
 
-  .similar-papers summary::-webkit-details-marker {
+  .related-papers summary::-webkit-details-marker {
     display: none;
   }
 
-  .similar-papers summary::before {
+  .related-papers summary::before {
     content: "";
     flex-shrink: 0;
     width: 7px;
@@ -155,12 +143,12 @@ const SimilarHeading = groups.length > 0 ? "h3" : "h2";
     transition: transform 0.15s;
   }
 
-  .similar-papers[open] summary::before {
+  .related-papers [open] > summary::before {
     margin-top: -4px;
     transform: rotate(45deg);
   }
 
-  .similar-papers summary :is(h2, h3) {
+  .related-papers summary :is(h2, h3) {
     display: inline;
     margin: 0;
     text-transform: none;
@@ -168,7 +156,7 @@ const SimilarHeading = groups.length > 0 ? "h3" : "h2";
     color: var(--color-text);
   }
 
-  .similar-papers summary h3 {
+  .related-papers summary h3 {
     font-size: 0.95rem;
   }
 
@@ -178,8 +166,14 @@ const SimilarHeading = groups.length > 0 ? "h3" : "h2";
     font-weight: normal;
   }
 
-  .similar-papers p {
-    margin: 10px 0;
+  .related-papers .related-more summary {
+    margin-block: 0;
+    color: var(--color-link);
+    font-size: 0.9rem;
+  }
+
+  .related-papers p {
+    margin: 0 0 8px;
     font-size: 0.85rem;
     line-height: 1.5;
     color: var(--color-text-muted);

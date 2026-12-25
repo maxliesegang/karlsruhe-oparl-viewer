@@ -190,10 +190,7 @@ const sections = [
           files={paper.auxiliaryFile ?? []}
           organizations={organizations}
           consultations={consultations}
-          relatedPapers={[
-            ...relatedPapers.superordinated,
-            ...relatedPapers.subordinated,
-          ]}
+          relatedPapers={relatedPapers.groups.flatMap(({ papers }) => papers)}
         />
       </div>
 

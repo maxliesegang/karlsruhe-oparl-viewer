@@ -37,7 +37,7 @@ Reusable UI components. Prefer extending existing components over creating new o
 | `PaperVotes.astro`           | Council roll calls: totals, table by group — only if present             |
 | `PaperPlaces.astro`          | Places of a paper with roles and source quotes — only if present         |
 | `PaperTimeline.astro`        | Paper lifecycle, consultations, and decisions                            |
-| `RelatedPapers.astro`        | Procedural links + collapsed topical recommendations                     |
+| `RelatedPapers.astro`        | Links grouped by reason + collapsed recommendations                      |
 
 ## Reuse Rules
 
@@ -77,8 +77,10 @@ only when the page is known. The quote is stored once per link (no tooltip
 copy) because it is repeated on every summarized paper. Without JS, or when the
 quote is not found, the reader lands on the attachment card.
 
-**Related papers** — OParl parent/child links stay visible. Optional topical
-recommendations from `paper-similar.json` live in the same card behind a native
+**Related papers** — `paper-relations.ts` sorts the links from
+`paper-relations.json` into groups by reason, strongest first, each paper once;
+groups fold after five. Equal titles carry a note because they are only a hint.
+Optional topical recommendations from `paper-similar.json` live in the same card behind a native
 "Thematisch ähnlich" disclosure, collapsed by default. Keep their upstream rank
 and count, and label them as automatically selected by content. They
 are not a procedural history. Missing recommendations render nothing. The whole

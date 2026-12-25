@@ -22,6 +22,7 @@ export type {
   PaperSummary,
   PaperSummaryKeyPointSource,
 } from "./paper-summary.ts";
+export type { PaperRelationIndex } from "./paper-relations.ts";
 export type { PaperSimilarityIndex } from "./paper-similarity.ts";
 export type {
   PaperSubmitter,

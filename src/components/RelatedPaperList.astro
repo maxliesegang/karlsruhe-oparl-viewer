@@ -1,0 +1,31 @@
+---
+import type { Paper } from "../shared/types";
+import { buildPaperDetailUrl, formatDateShort } from "../shared/utils";
+
+interface Props {
+  papers: Paper[];
+  showType?: boolean;
+}
+
+const { papers, showType = false } = Astro.props;
+const baseUrl = import.meta.env.BASE_URL;
+---
+
+<ul>
+  {papers.map((paper) => (
+    <li>
+      <a href={buildPaperDetailUrl(baseUrl, paper.routeReference)}>
+        <span>{paper.name}</span>
+        <small>
+          {[
+            paper.reference,
+            showType && paper.paperType,
+            formatDateShort(paper.date),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </small>
+      </a>
+    </li>
+  ))}
+</ul>

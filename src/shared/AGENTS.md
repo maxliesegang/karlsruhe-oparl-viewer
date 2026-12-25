@@ -19,6 +19,8 @@ Data fetching, caching, filtering logic, utilities, and TypeScript types.
 | `meeting-filter-controller.ts`  | Client-side meeting filtering and URL synchronization    |
 | `meeting-presentation.ts`       | Display name, month groups, row date/time for meetings   |
 | `paper-presentation.ts`         | Hides import artifacts: bulk stamp, placeholder offices  |
+| `paper-relations.ts`            | Related papers grouped by reason                         |
+| `published-data.ts`             | Version and JSON Schema check for mirror files           |
 | `paper-similarity.ts`           | Topical recommendations in mirror order                  |
 | `paper-detail-paths.ts`         | Maps paper references to URL slugs                       |
 | `meeting-paths.ts`              | Maps OParl meeting IDs to meeting detail routes          |
@@ -106,6 +108,10 @@ syndication-data/docs (data-source.ts, DATA_LOCAL_DIR)
   repeating across paper namespaces (`vo/1` vs `ag/1`)
 - Stable routing key: `paper.routeReference = paper.reference.replaceAll("/", "-")`
   — this mapping must remain stable or all detail page URLs break
+- `paper-relations.json` is checked against its published schema. Without a usable
+  file the build warns and shows only OParl's own parent/child links. Karlsruhe
+  fills those the other way round: `subordinatedPaper` is the _original_ paper of
+  an amendment. `paper-relations.ts` turns that into reader-facing groups
 - Optional `paper-similar.json` maps paper record basenames to ranked lists of
   recommended record basenames, strongest first. The viewer imposes no count
   limit or scoring-version lock; upstream controls both. `resolveRelatedPapers()`

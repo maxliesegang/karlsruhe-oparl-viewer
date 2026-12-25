@@ -15,12 +15,19 @@ import {
 import { MEETING_DIGEST_LEADS } from "./meeting-digest";
 import { buildMeetingFilterModel } from "./meeting-filters";
 import { parseOrtschaftName } from "./meeting-presentation";
+import {
+  groupRelatedPapers,
+  oparlRelations,
+  PAPER_RELATION_INDEX_VERSION,
+  type RelatedPaperGroup,
+} from "./paper-relations";
 import { selectSimilarPapers } from "./paper-similarity";
 import {
   buildPaperVotes,
   checkPaperVoteIndex,
   type PaperVote,
 } from "./paper-votes";
+import { checkPublishedData } from "./published-data";
 import type {
   FileContent,
   Meeting,
@@ -30,6 +37,7 @@ import type {
   Paper,
   PaperDistrictEntry,
   PaperDistrictIndex,
+  PaperRelationIndex,
   PaperSummary,
   PaperSimilarityIndex,
   PaperSubmitter,
@@ -548,6 +556,27 @@ const loadPapersByRecordId = memoizeAsync(async () => {
   return new Map(papers.map((paper) => [getOParlEntityId(paper.id), paper]));
 });
 
+// Without a usable index the links OParl states itself remain.
+const loadPaperRelations = memoizeAsync(
+  async (): Promise<PaperRelationIndex | undefined> => {
+    try {
+      const [index, schema] = await Promise.all([
+        dataSource.loadOptionalObject<PaperRelationIndex>("paper-relations"),
+        dataSource.loadOptionalObject("schemas/paper-relations.schema"),
+      ]);
+      checkPublishedData(
+        "paper-relations.json",
+        index,
+        schema,
+        PAPER_RELATION_INDEX_VERSION,
+      );
+      return index;
+    } catch (error) {
+      warnBuildingWithout("detected paper relations", error);
+    }
+  },
+);
+
 const loadPaperSimilarity = memoizeAsync(async () => {
   return dataSource.loadOptionalObject<PaperSimilarityIndex>("paper-similar");
 });
@@ -581,22 +610,25 @@ export async function resolveMeetingAgenda(
 }
 
 export async function resolveRelatedPapers(paper: Paper): Promise<{
-  superordinated: Paper[];
-  subordinated: Paper[];
+  groups: RelatedPaperGroup[];
   similar: Paper[];
 }> {
-  const [papersById, papersByRecordId, similarity] = await Promise.all([
-    loadPapersById(),
+  const [papersByRecordId, relations, similarity] = await Promise.all([
     loadPapersByRecordId(),
+    loadPaperRelations(),
     loadPaperSimilarity(),
   ]);
+  const recordId = getOParlEntityId(paper.id);
 
   return {
-    superordinated: resolveEntityIds(paper.superordinatedPaper, papersById),
-    subordinated: resolveEntityIds(paper.subordinatedPaper, papersById),
+    groups: groupRelatedPapers(
+      paper,
+      relations ? (relations.papers[recordId] ?? {}) : oparlRelations(paper),
+      papersByRecordId,
+    ),
     similar: selectSimilarPapers(
       paper,
-      similarity?.papers[getOParlEntityId(paper.id)],
+      similarity?.papers[recordId],
       papersByRecordId,
     ),
   };
