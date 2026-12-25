@@ -6,8 +6,18 @@
  */
 ---
 
-<button class="share-button" type="button" data-share hidden>
-  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+<button class="action-button" type="button" data-share hidden>
+  <svg
+    viewBox="0 0 24 24"
+    width="16"
+    height="16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
     <path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"></path>
   </svg>
   <span data-share-label aria-live="polite"></span>
@@ -47,42 +57,3 @@
     });
   }
 </script>
-
-<style>
-  .share-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: #fff;
-    color: var(--color-link);
-    font-size: 0.85rem;
-    cursor: pointer;
-  }
-
-  .share-button[hidden] {
-    display: none;
-  }
-
-  .share-button:hover {
-    background: var(--color-bg-hover);
-  }
-
-  .share-button svg {
-    flex-shrink: 0;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 2;
-  }
-
-  @media (pointer: coarse) {
-    .share-button {
-      min-height: 44px;
-    }
-  }
-</style>

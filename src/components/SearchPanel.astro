@@ -1,5 +1,6 @@
 ---
 import FilterSelect from "./FilterSelect.astro";
+import WatchIcon from "./WatchIcon.astro";
 import SearchResultCard from "./SearchResultCard.astro";
 import { loadInitialResults, loadSearchIndex } from "../shared/search-index";
 import { buildPaperDetailUrl } from "../shared/utils";
@@ -8,7 +9,7 @@ interface Props {
   scope?: Partial<SearchState>;
 }
 const { scope = {} } = Astro.props;
-const { options } = await loadSearchIndex();
+const { options, asOf } = await loadSearchIndex();
 const initial = await loadInitialResults(scope);
 const baseUrl = import.meta.env.BASE_URL;
 const hasMore = initial.total > initial.cards.length;
@@ -21,6 +22,7 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
   data-search-panel
   data-base-url={import.meta.env.BASE_URL}
   data-scope={JSON.stringify(scope)}
+  data-as-of={asOf}
 >
   {/* A link that carries a search must not flash the unfiltered list first. */}
   <script is:inline>
@@ -107,37 +109,17 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
         <slot name="topics" />
       </div>
     )}
-    <button class="search-save" type="button" data-save-search hidden>
-      <svg
-        width="14"
-        height="16"
-        viewBox="0 0 14 16"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.4"
-        aria-hidden="true"
-      >
-        <path d="M3 1h8a1 1 0 0 1 1 1v12l-5-3-5 3V2a1 1 0 0 1 1-1Z" />
-      </svg>
-      Suche speichern
-    </button>
-    <a
-      class="search-saved"
-      href={`${import.meta.env.BASE_URL}gespeicherte-suchen`}
-      data-saved-link
+    <button
+      class="search-watch"
+      type="button"
+      aria-pressed="false"
+      title="Neues dazu steht unter „Beobachtet“"
+      data-watch-search
       hidden
     >
-      <svg
-        width="14"
-        height="16"
-        viewBox="0 0 14 16"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <path d="M3 1h8a1 1 0 0 1 1 1v12l-5-3-5 3V2a1 1 0 0 1 1-1Z" />
-      </svg>
-      Gespeichert
-    </a>
+      <WatchIcon size={16} />
+      <span data-watch-label>Beobachten</span>
+    </button>
   </div>
   <div
     class="search-filter-panel"
@@ -358,7 +340,7 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
   .search-panel summary::-webkit-details-marker {
     display: none;
   }
-  /* What to look for: disclosure, removable chips, save. On the home page the
+  /* What to look for: disclosure, removable chips, watch. On the home page the
      topics stand where the chips go. How the list is ordered belongs to the
      list, so the sort sits beside the count. */
   .search-panel .search-toolbar {
@@ -599,32 +581,29 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
     flex: 1;
     min-width: 0;
   }
-  .search-panel .search-save {
+  .search-panel .search-watch {
     margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 32px;
-    padding: 4px 0;
+    min-height: 34px;
+    padding: 5px 13px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: #fff;
     color: var(--color-link);
-    font-size: 0.8rem;
+    font-size: 0.84rem;
   }
-  .search-panel .search-saved {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    color: var(--color-text-muted);
-    font-size: 0.8rem;
-    text-decoration: none;
+  .search-panel .search-watch:hover:not(:disabled) {
+    background: var(--color-bg-hover);
   }
-  .search-panel .search-saved:hover {
-    color: var(--color-link);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .search-panel .search-watch[aria-pressed="true"] {
+    border-color: currentColor;
+    background: var(--color-info-bg);
+    color: var(--color-info);
+    font-weight: 600;
   }
-  .search-panel .search-save:disabled {
+  .search-panel .search-watch:disabled {
     opacity: 0.5;
     cursor: default;
   }
@@ -705,6 +684,15 @@ const formatCount = (count: number) => count.toLocaleString("de-DE");
   }
   /* Words carry the status; colour only repeats it. No pill, so the origin
      stays the card's one fixed point. */
+  .search-panel .search-result-new {
+    display: inline-block;
+    margin-right: 2px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--color-info-bg);
+    color: var(--color-info);
+    font-weight: 700;
+  }
   .search-panel .search-result-status {
     color: var(--color-text);
     font-weight: 600;

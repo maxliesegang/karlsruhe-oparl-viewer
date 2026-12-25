@@ -29,6 +29,9 @@ Reusable UI components. Prefer extending existing components over creating new o
 | `MeetingAgenda.astro`        | Public agenda with links to matching papers                              |
 | `InfoPage.astro`             | Prose shell for `/so-funktionierts` and `/ueber`                         |
 | `ShareButton.astro`          | Share sheet on touch, copy link elsewhere (canonical URL)                |
+| `WatchButton.astro`          | Watches one paper; opening the page marks its state as seen              |
+| `WatchNews.astro`            | Empty shell for watch news, filled by `watch-home.ts` / `watch-page.ts`  |
+| `WatchIcon.astro`            | The eye used by every watch control                                      |
 | `HomeHighlights.astro`       | Home entry points: latest decisions, next agendas                        |
 | `SearchResultCard.astro`     | Prerendered result card, twin of the controller's `card()`               |
 | `PaperVotes.astro`           | Council roll calls: totals, table by group — only if present             |

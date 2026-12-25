@@ -4,22 +4,14 @@ import {
   COUNCIL_TIME_ZONE,
 } from "../shared/constants";
 import { getUpcomingMeetings } from "../shared/data";
+import { SUGGESTED_TOPICS } from "../shared/topics";
 import { buildMeetingUrl } from "../shared/utils";
 import Layout from "../layouts/Layout.astro";
 import PageContainer from "../components/PageContainer.astro";
+import WatchNews from "../components/WatchNews.astro";
 import HomeHighlights from "../components/HomeHighlights.astro";
 import SearchPanel from "../components/SearchPanel.astro";
 import { resolvePagefindAvailability } from "../shared/pagefind-server";
-
-/** Ordinary searches, chosen for broad everyday relevance and good results. */
-const TOPICS = [
-  "Radverkehr",
-  "Wohnungsbau",
-  "Klimaschutz",
-  "Kita",
-  "ÖPNV",
-  "Spielplatz",
-];
 
 const pagefind = resolvePagefindAvailability(import.meta.env.SKIP_PAGEFIND, {
   isDev: import.meta.env.DEV,
@@ -104,16 +96,34 @@ const structuredData = siteUrl
     </header>
     {pagefind.enabled ? (
       <SearchPanel>
-        <ul slot="topics" class="topics" aria-label="Themen">
-          {TOPICS.map((topic) => (
-            <li>
-              <a href={`${baseUrl}?${new URLSearchParams({ q: topic })}`}>
-                {topic}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <HomeHighlights slot="start" />
+        <Fragment slot="topics">
+          <ul class="topics" aria-label="Themen" data-topics>
+            {SUGGESTED_TOPICS.map((topic) => (
+              <li>
+                <a href={`${baseUrl}?${new URLSearchParams({ q: topic })}`}>
+                  {topic}
+                </a>
+              </li>
+            ))}
+          </ul>
+          {/* Watched topics replace the suggestions; do not flash those first. */}
+          <script is:inline>
+            try {
+              const stored = localStorage["gemeinderatsradar.saved-searches"];
+              if (stored && stored !== "[]")
+                document.currentScript.previousElementSibling.style.visibility =
+                  "hidden";
+            } catch {}
+          </script>
+        </Fragment>
+        <Fragment slot="start">
+          <WatchNews title="Neu unter „Beobachtet“">
+            <a class="watch-news-more" href={`${baseUrl}beobachtet`}>
+              Alles Beobachtete →
+            </a>
+          </WatchNews>
+          <HomeHighlights />
+        </Fragment>
       </SearchPanel>
     ) : (
       <p class="empty-state" role="status">
@@ -183,15 +193,44 @@ const structuredData = siteUrl
     font-size: 0.88rem;
   }
 
-  .topics a {
+  /* Rows and counts of watched topics come from the script. */
+  .topics :global(a) {
     display: inline-flex;
     align-items: center;
+    gap: 6px;
     min-height: 34px;
     color: var(--color-link);
     text-decoration: none;
+    white-space: nowrap;
   }
 
-  .topics a:hover {
+  .topics :global(b) {
+    /* Holds the hidden "neu", which would otherwise widen the page. */
+    position: relative;
+    min-width: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: var(--color-info-bg);
+    color: var(--color-info);
+    font-size: 0.7rem;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  .watch-news-more {
+    display: inline-block;
+    padding: 10px 0;
+    color: var(--color-link);
+    font-size: 0.88rem;
+    text-decoration: none;
+  }
+
+  .watch-news-more:hover {
+    text-decoration: underline;
+  }
+
+  .topics :global(a:hover) {
     text-decoration: underline;
   }
 
@@ -205,3 +244,8 @@ const structuredData = siteUrl
     }
   }
 </style>
+
+<script>
+  import { initWatchHome } from "../shared/watch-home";
+  initWatchHome();
+</script>

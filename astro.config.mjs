@@ -19,6 +19,7 @@ const skipPagefind = ["1", "true", "yes"].includes(
 const EXCLUDED_FROM_SITEMAP = [
   `${PAGES_BASE}vorlage/`,
   `${PAGES_BASE}suche`,
+  `${PAGES_BASE}beobachtet`,
   `${PAGES_BASE}gespeicherte-suchen`,
 ];
 
@@ -55,10 +56,10 @@ export default defineConfig({
   vite: {
     build: {
       // Small scripts are inlined into every page by default. The site hint
-      // and the share button ship on thousands of pages, so serve each as one
+      // and the paper buttons ship on thousands of pages, so serve each as one
       // cached file instead.
       assetsInlineLimit: (filePath) =>
-        /SiteHint|ShareButton/.test(filePath) ? false : undefined,
+        /SiteHint|ShareButton|WatchButton/.test(filePath) ? false : undefined,
     },
   },
 });

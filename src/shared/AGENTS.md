@@ -31,7 +31,13 @@ Data fetching, caching, filtering logic, utilities, and TypeScript types.
 | `pagefind-config.ts`            | Search panel selectors, sort presets, build-time flag    |
 | `home-highlights.ts`            | Picks latest decisions and next papers for the home page |
 | `search-panel-controller.ts`    | Search box behaviour and result card rendering           |
-| `saved-searches.ts`             | Saved search logic                                       |
+| `saved-searches.ts`             | Watched topics (stored under the older name)             |
+| `watched-papers.ts`             | Watched papers and already seen changes in the browser   |
+| `paper-state.ts`                | What counts as a change to a watched paper               |
+| `watch-updates.ts`              | Checks topics and papers, merges and caches the news     |
+| `watch-home.ts`                 | Own topics and news on the home page                     |
+| `watch-page.ts`                 | `/beobachtet`                                            |
+| `topics.ts`                     | Suggested topics                                         |
 | `types/`                        | All TypeScript type contracts                            |
 
 ## Data Flow
@@ -123,7 +129,7 @@ syndication-data/docs (data-source.ts, DATA_LOCAL_DIR)
 ## Unified paper discovery
 
 See [SEARCH.md](../../SEARCH.md) for the state, URL, Pagefind, date, public
-consultation, saved-search migration, and freshness contracts. The former
+consultation, watching, and freshness contracts. The former
 paper filters/controller are replaced by `search-state.ts`, `search-index.ts`,
 `public-consultations.ts`, and `search-panel-controller.ts`. Pagefind evaluates
 all filters before pagination; no full archive is rendered into list pages.

@@ -1,6 +1,8 @@
 import {
+  getPagefindChanges,
   loadPagefindModule,
   searchPapers,
+  type PagefindModule,
   type PagefindSearchResult,
   type PagefindResultData,
 } from "./pagefind-client";
@@ -23,6 +25,10 @@ import {
   upsertSavedSearch,
   markSavedSearchViewed,
   isSameSavedSearchQuery,
+  savedSearchKey,
+  MAX_SAVED_SEARCHES,
+  removeSavedSearch,
+  SAVED_SEARCHES_STORAGE_KEY,
 } from "./saved-searches";
 import {
   buildSearchCardView,
@@ -31,8 +37,11 @@ import {
   excerptLeadStart,
   summaryFromContent,
 } from "./search-presentation";
+import { readSeenChanges, readWatchedPapers } from "./watched-papers";
 export type { SearchSortMode } from "./search-state";
 import { SEARCH_RESULT_BATCH_SIZE } from "./search-state";
+/** News marked in the list of a watched topic. */
+const MAX_MARKED_NEWS = 50;
 function element(tag: string, className: string, text: string): HTMLElement {
   const el = document.createElement(tag);
   el.className = className;
@@ -96,7 +105,11 @@ function cardText(
   return text;
 }
 /** The browser twin of `SearchResultCard.astro`; keep the markup identical. */
-function card(data: PagefindResultData, state: SearchState): HTMLElement {
+function card(
+  data: PagefindResultData,
+  state: SearchState,
+  isNew: boolean,
+): HTMLElement {
   const meta = data.meta ?? {};
   const view = buildSearchCardView(
     {
@@ -118,6 +131,9 @@ function card(data: PagefindResultData, state: SearchState): HTMLElement {
   link.href = data.url ?? "#";
   link.append(element("span", "search-result-title", view.title));
   const identifiers = element("span", "search-result-identifiers", "");
+  // Only in the browser: news depends on what this visitor watches.
+  if (isNew)
+    identifiers.append(element("span", "search-result-new", "Neu"), " ");
   if (view.reference)
     identifiers.append(
       element("span", "search-result-reference", view.reference),
@@ -163,19 +179,24 @@ export function initSearchPanel(): void {
   const more = root.querySelector<HTMLButtonElement>(
     "[data-search-load-trigger]",
   )!;
-  const save = root.querySelector<HTMLButtonElement>("[data-save-search]")!;
-  const savedLink = root.querySelector<HTMLAnchorElement>("[data-saved-link]")!;
+  const watch = root.querySelector<HTMLButtonElement>("[data-watch-search]")!;
   const sort = root.querySelector<HTMLSelectElement>("[data-sort]")!;
   const toggle = root.querySelector<HTMLButtonElement>("[data-filter-toggle]")!;
   const panel = root.querySelector<HTMLElement>("[data-filter-panel]")!;
   const dateError = root.querySelector<HTMLElement>("[data-date-error]")!;
   const scope = JSON.parse(root.dataset.scope ?? "{}") as Partial<SearchState>;
   const storage = getBrowserStorage();
+  // Seen up to the data's age, not the clock: see `asOf` in `search-index.ts`.
+  const asOf = root.dataset.asOf ? new Date(root.dataset.asOf) : new Date();
   const control = (field: string) =>
     root.querySelector<HTMLInputElement | HTMLSelectElement>(
       `#search-${field}`,
     )!;
   let state = parseSearchState(new URLSearchParams(location.search));
+  /** Where each watched topic stood when it was first shown on this page, so
+   * its news stays marked while the visitor changes the sorting. */
+  const checkpoints = new Map<string, string>();
+  let fresh = new Set<string | undefined>();
   let results: PagefindSearchResult[] = [],
     rendered = 0,
     token = 0,
@@ -268,18 +289,21 @@ export function initSearchPanel(): void {
     chipKey = key;
     active.replaceChildren(...chips);
   }
-  function syncSave() {
-    const saveable =
+  const isWatched = () =>
+    readSavedSearches(storage!).some((search) =>
+      isSameSavedSearchQuery(search.state, state),
+    );
+  function syncWatch() {
+    const watchable =
       Boolean(storage) &&
       (Boolean(state.q) || filterFields.some((field) => state[field]));
-    const saved =
-      saveable &&
-      readSavedSearches(storage!).some((search) =>
-        isSameSavedSearchQuery(search.state, state),
-      );
-    save.hidden = !saveable || saved;
-    save.disabled = !successful;
-    savedLink.hidden = !saved;
+    const watched = watchable && isWatched();
+    watch.hidden = !watchable;
+    watch.disabled = !successful;
+    watch.setAttribute("aria-pressed", String(watched));
+    watch.querySelector("[data-watch-label]")!.textContent = watched
+      ? "Beobachtet"
+      : "Beobachten";
   }
   function sync(updateInput = false) {
     Object.assign(state, scope);
@@ -330,7 +354,7 @@ export function initSearchPanel(): void {
     for (const element of start) element.hidden = searching;
     root.querySelector<HTMLElement>("[data-reset-row]")!.hidden =
       !state.sort && !filterFields.some(userSet);
-    syncSave();
+    syncWatch();
   }
   function showError(text: string, action: () => void) {
     status.textContent = text;
@@ -345,14 +369,13 @@ export function initSearchPanel(): void {
       snapshot = { ...state };
     more.disabled = true;
     try {
-      const entries = await Promise.all(
-        results
-          .slice(rendered, rendered + SEARCH_RESULT_BATCH_SIZE)
-          .map((r) => r.data!()),
-      );
+      const next = results.slice(rendered, rendered + SEARCH_RESULT_BATCH_SIZE);
+      const entries = await Promise.all(next.map((r) => r.data!()));
       if (current !== token) return;
       rendered += entries.length;
-      const cards = entries.map((data) => card(data, snapshot));
+      const cards = entries.map((data, index) =>
+        card(data, snapshot, fresh.has(next[index]!.id)),
+      );
       if (replace) list.replaceChildren(...cards);
       else list.append(...cards);
       more.hidden = progress.hidden = rendered >= results.length;
@@ -369,11 +392,35 @@ export function initSearchPanel(): void {
     more.hidden = progress.hidden = true;
   }
   function markViewed() {
-    if (storage)
+    if (storage && isWatched())
       writeSavedSearches(
         storage,
-        markSavedSearchViewed(readSavedSearches(storage), state),
+        markSavedSearchViewed(readSavedSearches(storage), state, asOf),
       );
+  }
+  /** Ids of a watched topic's changes since the last visit, newest first. */
+  async function findNews(module: PagefindModule) {
+    if (!storage) return [];
+    const topic = readSavedSearches(storage).find((search) =>
+      isSameSavedSearchQuery(search.state, state),
+    );
+    if (!topic) return [];
+    const key = savedSearchKey(state);
+    const since = checkpoints.get(key) ?? topic.lastViewedAt;
+    checkpoints.set(key, since);
+    const seen = readSeenChanges(storage);
+    const changes = await getPagefindChanges(
+      module,
+      { ...state },
+      since,
+      MAX_MARKED_NEWS,
+    ).catch(() => []);
+    return changes
+      .filter(({ at, meta }) => {
+        const reference = (meta["paper-reference"] ?? "").replaceAll("/", "-");
+        return (seen[reference] ?? "") < at;
+      })
+      .map(({ id }) => id);
   }
   async function run(mode: "push" | "replace" = "replace") {
     const current = ++token;
@@ -403,19 +450,31 @@ export function initSearchPanel(): void {
     root.setAttribute("aria-busy", "true");
     try {
       const module = await loadPagefind();
-      const found = await searchPapers(module, { ...state });
+      const [found, news] = await Promise.all([
+        searchPapers(module, { ...state }),
+        findNews(module),
+      ]);
       if (current !== token) return;
-      results = found;
+      fresh = new Set(news);
+      // "Zuletzt geändert" goes by the paper's date, which a decision often
+      // leaves alone; what the visitor came for still belongs on top.
+      results =
+        fresh.size && effectiveSort(state) === "modified"
+          ? [
+              ...found.filter(({ id }) => fresh.has(id)),
+              ...found.filter(({ id }) => !fresh.has(id)),
+            ]
+          : found;
       rendered = 0;
       loading = false;
       await batch(true);
       if (current !== token) return;
-      countText = `${results.length.toLocaleString("de-DE")} ${state.q ? "Treffer" : "Vorlagen"}${results.length ? "" : " – versuchen Sie andere Begriffe oder weniger Filter."}`;
+      countText = `${results.length.toLocaleString("de-DE")} ${state.q ? "Treffer" : "Vorlagen"}${results.length ? "" : " – versuchen Sie andere Begriffe oder weniger Filter."}${fresh.size ? ` · ${fresh.size}${fresh.size >= MAX_MARKED_NEWS ? "+" : ""} neu` : ""}`;
       status.textContent = countText;
       announce(countText);
       successful = true;
       markViewed();
-      syncSave();
+      syncWatch();
     } catch (error) {
       if (current !== token) return;
       console.warn("Search failed", error);
@@ -451,7 +510,7 @@ export function initSearchPanel(): void {
     ++token;
     state.q = input.value.trim().replace(/\s+/g, " ");
     successful = false;
-    save.disabled = true;
+    watch.disabled = true;
     clearTimeout(timer);
     timer = setTimeout(() => {
       void run(typing ? "replace" : "push");
@@ -517,22 +576,42 @@ export function initSearchPanel(): void {
   });
   retry.addEventListener("click", () => retryAction());
   more.addEventListener("click", loadMore);
-  save.addEventListener("click", () => {
+  watch.addEventListener("click", () => {
     if (!storage || !successful) return;
-    if (
-      writeSavedSearches(
-        storage,
-        upsertSavedSearch(readSavedSearches(storage), state),
-      )
-    ) {
-      syncSave();
-      // The button gives way to the "Gespeichert" link; keep focus there.
-      savedLink.focus();
-      announce("Suche gespeichert.", 0);
-    } else {
-      status.textContent = `${countText} · Speichern fehlgeschlagen`;
-      announce("Suche konnte nicht gespeichert werden.", 0);
+    const searches = readSavedSearches(storage);
+    const watched = isWatched();
+    if (!watched && searches.length >= MAX_SAVED_SEARCHES) {
+      const text = `${countText} · Es sind höchstens ${MAX_SAVED_SEARCHES} Themen möglich.`;
+      status.textContent = text;
+      announce(text, 0);
+      return;
     }
+    const written = writeSavedSearches(
+      storage,
+      watched
+        ? removeSavedSearch(searches, state)
+        : upsertSavedSearch(searches, state, new Date(), asOf),
+    );
+    syncWatch();
+    if (
+      written &&
+      !watched &&
+      !searches.length &&
+      !readWatchedPapers(storage).length
+    )
+      status.textContent = `${countText} · Neues steht künftig im Menü unter „Beobachtet“.`;
+    if (!written) status.textContent = `${countText} · Speichern nicht möglich`;
+    announce(
+      !written
+        ? "Speichern nicht möglich."
+        : watched
+          ? "Wird nicht mehr beobachtet."
+          : "Wird beobachtet. Neues steht im Menü unter Beobachtet.",
+      0,
+    );
+  });
+  window.addEventListener("storage", ({ key }) => {
+    if (key === null || key === SAVED_SEARCHES_STORAGE_KEY) syncWatch();
   });
   window.addEventListener("popstate", () => {
     clearTimeout(timer);
@@ -546,11 +625,15 @@ export function initSearchPanel(): void {
   // current results until the URL or the visitor asks for something else.
   const prerendered =
     list.childElementCount > 0 && !serializeSearchState(state);
-  if (prerendered) {
+  Object.assign(state, scope);
+  if (prerendered && storage && isWatched()) {
+    // The prerendered cards cannot mark news; replace them once it is known.
+    sync(true);
+    void run();
+  } else if (prerendered) {
     countText = status.textContent?.trim() ?? "";
     successful = true;
     sync(true);
-    markViewed();
   } else {
     clearResults();
     sync(true);

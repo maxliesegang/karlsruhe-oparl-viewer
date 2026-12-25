@@ -56,22 +56,44 @@ browsable but excluded by any active date restriction. Invalid ranges show an
 accessible error. Unknown categorical choices are removed during normalization;
 unknown parameters and obsolete sorts are ignored.
 
-Saved records retain the existing localStorage key, query and checkpoint fields,
-adding a full `state`. Old text-only entries migrate on read without moving the
-checkpoint. Deduplication includes every filter and explicit sort; filter-only
-searches are supported. Checkpoints advance only after the initial results batch
-loads successfully (including successful empty results). Freshness uses a
-separate indexed UTC day union of creation and genuine modification dates to
-limit fragment fetching to potentially new/updated matches, then compares exact
-timestamps. Bulk-import modification timestamps never count as updates. The
-paper-date restriction and visible sort are applied independently.
+## Watching
 
-A small dot beside “Gespeichert” (also on the collapsed mobile menu) signals
-new or updated matches. The navigation checks only when saved searches exist,
-uses the same exact freshness timestamps, and stops after the first changed
-batch. Successful search views and saved-search removals refresh the indicator;
-storage events keep other open tabs in sync. Missing storage or an unavailable
-index leaves the indicator hidden.
+"Beobachten" is one idea for two things: a topic (a search with any filters) and
+a single paper. Everything is stored in the browser; there is no server, so news
+appears on the next visit, never as a push message or mail.
+
+**Topics** are the former saved searches. They keep the localStorage key, query
+and checkpoint fields plus a full `state`; old text-only entries migrate on read
+without moving the checkpoint. Every filter identifies a topic, the sort does
+not. Checkpoints advance after the first results batch loads (including
+successful empty results), and only up to `asOf`, the newest change in the
+build. Using the clock would lose papers changed before a visit but published
+after it. Freshness uses a separate indexed UTC day union of creation, genuine modification and result dates (`paper-result`) to limit fragment fetching, then compares exact timestamps. Without the result date topics would miss decisions: 173 of 568 results of 2026 are newer than their paper.
+Bulk-import timestamps never count. A topic with news opens sorted by change, with up to 50 changes marked `Neu` and moved to the top; other sort orders only mark them. The paper-date restriction
+applies independently.
+
+**Papers** store the state last seen: change date, status and scheduled meeting.
+`/vorlagen-stand/<year>.json` publishes the current states, one small file per
+reference year. Status and meeting are compared because the RIS often records a
+result without touching the paper: of 33 results recorded from June 2026 on, 11
+had left the paper's `modified` before the meeting. "Beraten" and
+"Veröffentlicht" are never news. Opening a paper marks its state as seen, and
+topics stop reporting that change too (`seen-changes`, pruned to the oldest
+topic checkpoint).
+
+Keep Pagefind's own result objects when merging or sorting. Its worker drops a
+result's data once that object is garbage collected, so a copy may later get
+`null` from `data()`.
+
+`watch-updates.ts` runs all checks for the menu count, the home page and
+`/beobachtet`, and lists each paper once. Each topic loads at most ten unseen changes,
+so counts end at `9+`. Results are cached per tab for ten minutes. Missing
+storage hides the watch controls; a failed check leaves the count out and
+`/beobachtet` says that the news is incomplete.
+
+On the home page, watched topics replace the suggested ones (`topics.ts`), and up
+to three news items stand above the highlights. Without anything watched the page
+is unchanged.
 
 Committee filters and URLs use a short key built from the last two segments of
 the OParl organization ID (`gr-32130`, unique across the registry); older full
@@ -88,8 +110,8 @@ that has not ended, so a stale build never advertises a past session.
 in the same `changed` order the index uses. Without a search in the URL the
 browser keeps them and loads no Pagefind file; focusing the field, opening the
 filters or asking for more results loads the index (~800 KB). A URL that carries
-a search hides the prerendered cards before they paint. Visitors with saved
-searches still load the index for the navigation dot.
+a search hides the prerendered cards before they paint. Visitors with watched
+topics still load the index for the menu count.
 
 `SearchResultCard.astro` and `card()` in the controller print the same
 `buildSearchCardView()`; change their markup together. Cards show the paper
@@ -111,8 +133,7 @@ recency input for relevance. Exact reference lookups and queries without an
 entry are unchanged. Excerpts highlight whichever word matched, so a
 "Nahverkehr" highlight explains an "ÖPNV" result. There is no extra UI.
 
-Saved searches use the same path, so after this change their totals include
-synonym matches. Freshness still compares exact creation and modification
+Watched topics use the same path. Freshness still compares exact creation and modification
 timestamps, so older papers that newly match never count as new or updated.
 Change the list only with `npm run eval:search` (see
 `docs/search-quality-plan.md`).
@@ -183,7 +204,7 @@ result width: Stadtteil, Fraktion, Gremium and Vorlagenart in two columns, then
 the full-width date range. District, faction, committee and date carry short
 hints linked via `aria-describedby` instead of a separate help disclosure.
 The date range is one chip (`Vorlagendatum: 01.01.2024–31.12.2024`, or `ab`/`bis`)
-and counts as one filter; chips and saved-search labels share the names in
+and counts as one filter; chips take their names from
 `filterLabels`. Removing a chip moves focus to the next chip, else the previous
 one, else the toggle. Date inputs wait for a four-digit year and a short pause
 (or blur) before searching, and an invalid range marks both inputs
@@ -194,10 +215,8 @@ icon-only button (results already update while typing). The sort select always s
 effective order and offers Relevanz only when there is search text; the state
 still distinguishes automatic and explicit choices, and an explicit choice
 persists until reset.
-Saved-search navigation lives in the site header; a quiet save action sits
-beside the result count only when there is a search to save. Once the current
-search is saved, the action becomes a `Gespeichert` link to the saved list and
-receives focus; the count stays visible.
+The `Beobachten` toggle sits at the end of the toolbar and shows only when there
+is text or a filter to watch.
 
 While new results load, the previous ones stay in place, dimmed via
 `aria-busy`, instead of blanking the list. The visible status is not a live

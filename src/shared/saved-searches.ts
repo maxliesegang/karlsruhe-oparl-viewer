@@ -4,7 +4,8 @@ import {
   type SearchState,
 } from "./search-state.ts";
 export const SAVED_SEARCHES_STORAGE_KEY = "gemeinderatsradar.saved-searches";
-export const SAVED_SEARCHES_CHANGED_EVENT = "saved-searches-changed";
+/** Fired in this tab whenever watched topics or papers change. */
+export const WATCH_CHANGED_EVENT = "watch-changed";
 export const SAVED_SEARCH_QUERY_PARAM = "q";
 export const SAVED_SEARCH_RESULTS_PATH = "";
 export const MAX_SAVED_SEARCHES = 25;
@@ -23,16 +24,18 @@ export function toSearchState(value: SearchInput): SearchState {
     ? parseSearchState(new URLSearchParams({ q: value }))
     : parseSearchState(new URLSearchParams(serializeSearchState(value)));
 }
-function key(value: SearchInput): string {
+/** Identifies a topic. Sorting changes the view, not what is watched. */
+export function savedSearchKey(value: SearchInput): string {
   const state = toSearchState(value);
   state.q = state.q.toLocaleLowerCase("de-DE");
+  state.sort = "";
   return serializeSearchState(state);
 }
 export function isSameSavedSearchQuery(
   left: SearchInput,
   right: SearchInput,
 ): boolean {
-  return key(left) === key(right);
+  return savedSearchKey(left) === savedSearchKey(right);
 }
 function timestamp(value: unknown, fallback: string): string {
   const date = typeof value === "string" ? new Date(value) : new Date(NaN);
@@ -49,7 +52,7 @@ export function sanitizeSavedSearches(searches: unknown[]): SavedSearch[] {
         candidate.state && typeof candidate.state === "object"
           ? toSearchState(candidate.state)
           : toSearchState(candidate.query);
-      if (!serializeSearchState(state)) return [];
+      if (!savedSearchKey(state)) return [];
       const savedAt = timestamp(candidate.savedAt, new Date(0).toISOString());
       return [
         {
@@ -62,7 +65,7 @@ export function sanitizeSavedSearches(searches: unknown[]): SavedSearch[] {
     })
     .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
     .filter((search) => {
-      const id = key(search.state);
+      const id = savedSearchKey(search.state);
       if (seen.has(id)) return false;
       seen.add(id);
       return true;
@@ -89,7 +92,7 @@ export function writeSavedSearches(
       JSON.stringify(sanitizeSavedSearches(searches)),
     );
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event(SAVED_SEARCHES_CHANGED_EVENT));
+      window.dispatchEvent(new Event(WATCH_CHANGED_EVENT));
     }
     return true;
   } catch {
@@ -100,16 +103,17 @@ export function upsertSavedSearch(
   searches: SavedSearch[],
   input: SearchInput,
   now = new Date(),
+  checkpoint = now,
 ): SavedSearch[] {
   const state = toSearchState(input);
-  if (!serializeSearchState(state)) return searches;
+  if (!savedSearchKey(state)) return searches;
   const existing = searches.find((s) => isSameSavedSearchQuery(s.state, state));
   return sanitizeSavedSearches([
     {
       query: state.q,
       state,
       savedAt: existing?.savedAt ?? now.toISOString(),
-      lastViewedAt: existing?.lastViewedAt ?? now.toISOString(),
+      lastViewedAt: existing?.lastViewedAt ?? checkpoint.toISOString(),
     },
     ...searches.filter((s) => !isSameSavedSearchQuery(s.state, state)),
   ]);
@@ -139,6 +143,17 @@ export function buildSavedSearchUrl(
 ): string {
   const params = serializeSearchState(toSearchState(input));
   return `${baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`}${params ? `?${params}` : ""}`;
+}
+/** With news waiting, a topic opens with the latest changes on top. */
+export function buildTopicUrl(
+  baseUrl: string,
+  state: SearchState,
+  hasNews: boolean,
+): string {
+  return buildSavedSearchUrl(
+    baseUrl,
+    hasNews ? { ...state, sort: "modified" } : state,
+  );
 }
 export function getBrowserStorage(): Storage | null {
   if (typeof window === "undefined") return null;

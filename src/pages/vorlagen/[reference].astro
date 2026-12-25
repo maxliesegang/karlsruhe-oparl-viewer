@@ -23,6 +23,7 @@ import {
   resolvePaperVotes,
   isPaperSubmittedByAfd,
 } from "../../shared/data";
+import { buildPaperState, latestPaperResult } from "../../shared/paper-state";
 import { derivePaperStatus } from "../../shared/paper-status";
 import { getPaperDetailStaticPaths } from "../../shared/paper-detail-paths";
 import { buildPapersUrl } from "../../shared/utils";
@@ -62,6 +63,7 @@ const [
 const searchRecord = (await loadSearchIndex()).records.get(paper.id)!;
 const baseUrl = import.meta.env.BASE_URL;
 const status = derivePaperStatus(consultations);
+const resultRecorded = latestPaperResult(consultations);
 const year = calendarDate(paper.date).slice(0, 4);
 const metaDescription = buildPaperDescription({
   reference: paper.reference,
@@ -124,6 +126,7 @@ const sections = [
         ...(paper.modified.startsWith(BULK_MODIFIED_DATE)
           ? []
           : [paper.modified]),
+        resultRecorded,
       ]
         .map((value) =>
           Number.isFinite(Date.parse(value))
@@ -134,6 +137,9 @@ const sections = [
         .map((day) => (
           <span data-pagefind-filter={`freshness:${day}`} />
         ))}
+      {resultRecorded && (
+        <span data-pagefind-meta={`paper-result:${resultRecorded}`} />
+      )}
       <span data-pagefind-sort={`changed:${searchRecord.rank}`} />
       <span data-pagefind-filter={`reference:${searchRecord.reference}`} />
       {searchRecord.date && (
@@ -148,7 +154,11 @@ const sections = [
         <span data-pagefind-filter={`type:${searchRecord.type}`} />
       )}
     </div>
-    <PaperHeader paper={paper} status={status} />
+    <PaperHeader
+      paper={paper}
+      status={status}
+      watchState={buildPaperState(paper, consultations)}
+    />
 
     <nav class="section-nav" aria-label="Auf dieser Seite" data-pagefind-ignore>
       {sections.map(({ id, label }) => (

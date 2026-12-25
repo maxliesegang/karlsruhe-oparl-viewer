@@ -7,7 +7,7 @@ import {
 } from "./search-state.ts";
 import { fuseQueryResults, rankResultsByPaperDate } from "./search-ranking.ts";
 import { expandQuery } from "./search-synonyms.ts";
-import { BULK_MODIFIED_DATE } from "./constants.ts";
+import { latestPaperChange } from "./paper-state.ts";
 import { getDateTimestamp } from "./utils.ts";
 
 export interface PagefindResultData {
@@ -209,29 +209,42 @@ export async function getPagefindFreshnessStats(
   const matches = await searchPapers(pagefind, state);
   let newCount = 0,
     updatedCount = 0;
-  for await (const change of recentPaperChanges(pagefind, state, since)) {
-    if (change === "new") newCount++;
+  for await (const { kind } of recentPaperChanges(pagefind, state, since)) {
+    if (kind === "new") newCount++;
     else updatedCount++;
   }
   return { total: matches.length, newCount, updatedCount };
 }
 
-export async function hasPagefindUpdates(
+export interface PagefindPaperChange {
+  /** Pagefind's result id, the same in every search of one index. */
+  id?: string;
+  kind: "new" | "decided" | "updated";
+  /** Creation, genuine modification or recorded result: the latest. */
+  at: string;
+  meta: NonNullable<PagefindResultData["meta"]>;
+}
+
+/** The latest changes since a checkpoint, at most `limit` of them. */
+export async function getPagefindChanges(
   pagefind: PagefindModule,
   state: SearchState,
   since: string,
-): Promise<boolean> {
-  for await (const _change of recentPaperChanges(pagefind, state, since)) {
-    return true;
+  limit: number,
+): Promise<PagefindPaperChange[]> {
+  const changes: PagefindPaperChange[] = [];
+  for await (const change of recentPaperChanges(pagefind, state, since)) {
+    changes.push(change);
+    if (changes.length >= limit) break;
   }
-  return false;
+  return changes;
 }
 
 async function* recentPaperChanges(
   pagefind: PagefindModule,
   state: SearchState,
   since: string,
-): AsyncGenerator<"new" | "updated"> {
+): AsyncGenerator<PagefindPaperChange> {
   const available = await pagefind.filters();
   const days = Object.keys(available.freshness ?? {}).filter(
     (day) => day >= since.slice(0, 10),
@@ -244,20 +257,29 @@ async function* recentPaperChanges(
       )
     : [];
   const cutoff = getDateTimestamp(since) ?? 0;
-  // Only potentially changed fragments are loaded; the navigation stops at
-  // the first confirmed change rather than counting every matching paper.
+  // Only potentially changed fragments are loaded, newest first, and callers
+  // stop early instead of counting every matching paper.
   for (let offset = 0; offset < recent.length; offset += 20) {
     const entries = await Promise.all(
       recent.slice(offset, offset + 20).map((result) => result.data?.()),
     );
-    for (const data of entries) {
-      const created = getDateTimestamp(data?.meta?.["paper-created"]);
-      const rawModified = data?.meta?.["paper-modified"] ?? "";
-      const modified = rawModified.startsWith(BULK_MODIFIED_DATE)
-        ? undefined
-        : getDateTimestamp(rawModified);
-      if (created !== undefined && created > cutoff) yield "new";
-      else if (modified !== undefined && modified > cutoff) yield "updated";
+    for (const [index, data] of entries.entries()) {
+      const meta = data?.meta ?? {};
+      const at = latestPaperChange(
+        meta["paper-created"],
+        meta["paper-modified"],
+        meta["paper-result"],
+      );
+      if ((getDateTimestamp(at) ?? 0) <= cutoff) continue;
+      const created = getDateTimestamp(meta["paper-created"]) ?? 0;
+      const decided = getDateTimestamp(meta["paper-result"]) ?? 0;
+      yield {
+        id: recent[offset + index]!.id,
+        kind:
+          created > cutoff ? "new" : decided > cutoff ? "decided" : "updated",
+        at,
+        meta,
+      };
     }
   }
 }

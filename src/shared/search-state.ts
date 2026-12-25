@@ -87,7 +87,7 @@ export function committeeKey(id: string): string {
     ? id.split("/").filter(Boolean).slice(-2).join("-")
     : id;
 }
-/** Names used for active filters and saved-search labels alike. */
+/** Names used for active filters. */
 export const filterLabels = {
   district: "Stadtteil",
   faction: "Fraktion",
@@ -109,29 +109,19 @@ export function dateRangeLabel(state: SearchState): string {
 export function referenceKey(value: string): string {
   return value.trim().toLocaleLowerCase("de-DE").replaceAll("/", "-");
 }
-export function searchLabel(
+/** A watched topic's short name: the values alone, without field names. */
+export function topicLabel(
   state: SearchState,
   labels: Record<string, Record<string, string>> = {},
 ): string {
-  return (
-    [
-      state.q,
-      ...(["district", "faction"] as const).map((field) =>
-        state[field]
-          ? `${filterLabels[field]}: ${labels[field]?.[state[field]] ?? state[field]}`
-          : "",
-      ),
-      dateRangeLabel(state),
-      ...(["committee", "type"] as const).map((field) =>
-        state[field]
-          ? `${filterLabels[field]}: ${labels[field]?.[state[field]] ?? state[field]}`
-          : "",
-      ),
-      state.sort
-        ? `Sortierung: ${{ relevance: "Relevanz", date: "Neueste Vorlagen", modified: "Zuletzt geändert" }[state.sort]}`
-        : "",
-    ]
-      .filter(Boolean)
-      .join(" · ") || "Alle Vorlagen"
-  );
+  return [
+    state.q,
+    ...(["district", "faction", "committee", "type"] as const).map(
+      (field) =>
+        state[field] && (labels[field]?.[state[field]] ?? state[field]),
+    ),
+    dateRangeLabel(state),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

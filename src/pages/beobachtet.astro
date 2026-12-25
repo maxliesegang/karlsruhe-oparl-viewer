@@ -1,0 +1,274 @@
+---
+import Layout from "../layouts/Layout.astro";
+import PageContainer from "../components/PageContainer.astro";
+import WatchNews from "../components/WatchNews.astro";
+import { loadSearchIndex } from "../shared/search-index";
+import { SUGGESTED_TOPICS } from "../shared/topics";
+
+const { options, asOf } = await loadSearchIndex();
+const labels = Object.fromEntries(
+  (["faction", "committee"] as const).map((field) => [
+    field,
+    Object.fromEntries(
+      options[field].map(({ value, label }) => [value, label]),
+    ),
+  ]),
+);
+const baseUrl = import.meta.env.BASE_URL;
+---
+
+<Layout
+  title="Beobachtet"
+  description="Neues zu beobachteten Themen und Vorlagen des Karlsruher Gemeinderats."
+  navigationSection="watched"
+  noindex
+  pagefindIgnore
+>
+  <PageContainer>
+    <h1 class="page-header" tabindex="-1" data-watch-title>
+      Beobachtet
+    </h1>
+    <p class="page-lead">
+      Neues zu Ihren Themen und Vorlagen. Die Liste ist nur in diesem Browser
+      gespeichert.
+    </p>
+    <div
+      class="watch-page"
+      data-watch-page
+      data-base-url={baseUrl}
+      data-as-of={asOf}
+      data-labels={JSON.stringify(labels)}
+    >
+      <WatchNews title="Neu">
+        <button
+          slot="action"
+          class="mark-read"
+          type="button"
+          data-watch-read
+          hidden
+        >
+          Alles gelesen
+        </button>
+        <button class="mark-read" type="button" data-watch-more hidden>
+          Weitere anzeigen
+        </button>
+        <p class="watch-status" role="status" data-watch-status></p>
+      </WatchNews>
+
+      <section aria-labelledby="watch-topics">
+        <h2 id="watch-topics">Themen</h2>
+        <ul class="watch-list" data-watch-topics></ul>
+        <p class="watch-empty" data-watch-topics-empty>
+          Noch keine. <a href={baseUrl}>Suchen</a> Sie etwas und wählen Sie bei
+          den Treffern „Beobachten“.
+        </p>
+        <div class="watch-suggestions" data-watch-suggestions hidden>
+          <span id="watch-suggestions">Vorschläge:</span>
+          <ul aria-labelledby="watch-suggestions">
+            {SUGGESTED_TOPICS.map((topic) => (
+              <li>
+                <button type="button" data-watch-suggestion={topic}>
+                  <span aria-hidden="true">+</span> {topic}
+                  <span class="visually-hidden"> beobachten</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="watch-papers">
+        <h2 id="watch-papers">Vorlagen</h2>
+        <ul class="watch-list" data-watch-papers></ul>
+        <p class="watch-empty" data-watch-papers-empty>
+          Noch keine. Der Knopf „Beobachten“ steht auf jeder Vorlage oben.
+        </p>
+      </section>
+
+      <p class="watch-empty watch-feeds">
+        Neues gibt es auch <a href={`${baseUrl}feeds`}>als Feed und Kalender</a>
+        .
+      </p>
+    </div>
+  </PageContainer>
+</Layout>
+
+<style is:global>
+  .watch-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .watch-page [hidden] {
+    display: none !important;
+  }
+
+  .watch-page h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    line-height: 1.4;
+  }
+
+  .watch-page .mark-read {
+    min-height: 34px;
+    padding: 5px 0;
+    border: 0;
+    background: none;
+    color: var(--color-link);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .watch-page .mark-read:hover {
+    text-decoration: underline;
+  }
+
+  .watch-status,
+  .watch-empty {
+    margin: 8px 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .watch-status:empty {
+    display: none;
+  }
+
+  .watch-page .watch-feeds {
+    margin: 0;
+  }
+
+  .watch-empty a {
+    color: var(--color-link);
+  }
+
+  .watch-list {
+    margin: 8px 0 0;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    list-style: none;
+  }
+
+  .watch-list:empty {
+    display: none;
+  }
+
+  .watch-list li {
+    display: flex;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .watch-list li:last-child {
+    border-bottom: 0;
+  }
+
+  .watch-list a {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 16px;
+    min-width: 0;
+    padding: 12px 16px;
+    color: var(--color-link);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+  }
+
+  .watch-list a:hover {
+    background: var(--color-bg-hover);
+  }
+
+  .watch-list a:hover .watch-name {
+    text-decoration: underline;
+  }
+
+  .watch-name {
+    flex: 1 1 16rem;
+    min-width: 0;
+    font-weight: 600;
+  }
+
+  .watch-meta {
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+  }
+
+  .watch-meta.is-new {
+    color: var(--color-info);
+    font-weight: 700;
+  }
+
+  .watch-remove {
+    flex-shrink: 0;
+    width: 44px;
+    border: 0;
+    border-left: 1px solid var(--color-border);
+    background: none;
+    color: var(--color-text-muted);
+    font-size: 1.25rem;
+    cursor: pointer;
+  }
+
+  .watch-remove:hover {
+    background: #fff5f5;
+    color: var(--color-danger);
+  }
+
+  /* Inset: the list clips overflow, so the global ring would be cut off. */
+  .watch-list :is(a, button):focus-visible {
+    outline-offset: -3px;
+  }
+
+  .watch-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 12px;
+    color: var(--color-text-muted);
+    font-size: 0.88rem;
+  }
+
+  .watch-suggestions ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .watch-suggestions button {
+    min-height: 34px;
+    padding: 5px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--color-link);
+    font-size: 0.84rem;
+    cursor: pointer;
+  }
+
+  .watch-suggestions button:hover {
+    background: var(--color-bg-hover);
+  }
+
+  @media (pointer: coarse) {
+    .watch-suggestions button,
+    .watch-page .mark-read {
+      min-height: 44px;
+    }
+  }
+</style>
+
+<script>
+  import { initWatchPage } from "../shared/watch-page";
+  initWatchPage();
+</script>

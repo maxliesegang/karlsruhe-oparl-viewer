@@ -1,0 +1,99 @@
+---
+/**
+ * News on watched topics and papers. An empty shell: the rows depend on what
+ * this browser has stored and are filled in by the page's script.
+ */
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<section
+  class="watch-news"
+  aria-labelledby="watch-news"
+  data-watch-news
+  data-pagefind-ignore
+  hidden
+>
+  <div class="watch-news-heading">
+    <h2 id="watch-news">{title}</h2>
+    <slot name="action" />
+  </div>
+  <ul data-watch-news-list></ul>
+  <slot />
+</section>
+
+<style is:global>
+  .watch-news-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+  }
+
+  .watch-news h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.4;
+  }
+
+  .watch-news ul {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .watch-news li {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .watch-news li a {
+    display: grid;
+    gap: 2px;
+    padding: 10px 0;
+    text-decoration: none;
+  }
+
+  .watch-news-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    color: var(--color-link);
+    font-size: 0.95rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .watch-news li a:hover .watch-news-title {
+    text-decoration: underline;
+  }
+
+  .watch-news-meta {
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+  }
+
+  .watch-news-meta .tone-approved {
+    color: var(--color-success);
+  }
+
+  .watch-news-meta .tone-rejected {
+    color: var(--color-danger);
+  }
+
+  .watch-news-meta .tone-scheduled {
+    color: var(--color-info);
+  }
+
+  @media (min-width: 44rem) {
+    .watch-news li a {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      gap: 20px;
+    }
+  }
+</style>

@@ -1,0 +1,106 @@
+---
+import WatchIcon from "./WatchIcon.astro";
+import type { PaperState } from "../shared/paper-state";
+
+/**
+ * Watches one paper. Opening a page also marks its current state as seen, for
+ * the paper itself and for watched topics that would report it. Hidden without
+ * browser storage.
+ */
+interface Props {
+  reference: string;
+  state: PaperState;
+}
+
+const { reference, state } = Astro.props;
+---
+
+<button
+  class="action-button"
+  type="button"
+  aria-pressed="false"
+  data-watch-paper={reference}
+  data-state={JSON.stringify(state)}
+  hidden
+>
+  <WatchIcon size={16} />
+  <span data-watch-label>Beobachten</span>
+</button>
+
+<script>
+  import type { PaperState } from "../shared/paper-state";
+  import {
+    getBrowserStorage,
+    readSavedSearches,
+  } from "../shared/saved-searches";
+  import {
+    addSeenChange,
+    markPapersSeen,
+    MAX_WATCHED_PAPERS,
+    readSeenChanges,
+    readWatchedPapers,
+    removeWatchedPaper,
+    writeSeenChanges,
+    writeWatchedPapers,
+  } from "../shared/watched-papers";
+
+  const button =
+    document.querySelector<HTMLButtonElement>("[data-watch-paper]");
+  const storage = getBrowserStorage();
+  if (button && storage) {
+    const reference = button.dataset.watchPaper!;
+    const state = JSON.parse(button.dataset.state!) as PaperState;
+    const label = button.querySelector<HTMLElement>("[data-watch-label]")!;
+    const hint = document.querySelector<HTMLElement>("[data-watch-hint]")!;
+    const isWatched = () =>
+      readWatchedPapers(storage).some((paper) => paper.reference === reference);
+    const sync = () => {
+      const watched = isWatched();
+      button.setAttribute("aria-pressed", String(watched));
+      label.textContent = watched ? "Beobachtet" : "Beobachten";
+    };
+
+    if (isWatched())
+      writeWatchedPapers(
+        storage,
+        markPapersSeen(readWatchedPapers(storage), { [reference]: state }),
+      );
+    const topics = readSavedSearches(storage);
+    if (topics.length)
+      writeSeenChanges(
+        storage,
+        addSeenChange(
+          readSeenChanges(storage),
+          reference,
+          state.changed,
+          topics.map(({ lastViewedAt }) => lastViewedAt),
+        ),
+      );
+
+    sync();
+    button.hidden = false;
+    window.addEventListener("storage", sync);
+    button.addEventListener("click", () => {
+      const papers = readWatchedPapers(storage);
+      const watched = isWatched();
+      if (!watched && papers.length >= MAX_WATCHED_PAPERS) {
+        hint.textContent = `Es sind höchstens ${MAX_WATCHED_PAPERS} Vorlagen möglich.`;
+        return;
+      }
+      const title =
+        document.querySelector("h1")?.textContent?.trim() || reference;
+      const saved = writeWatchedPapers(
+        storage,
+        watched
+          ? removeWatchedPaper(papers, reference)
+          : [{ reference, title, seen: state }, ...papers],
+      );
+      sync();
+      hint.textContent = !saved
+        ? "Speichern nicht möglich"
+        : watched || papers.length || topics.length
+          ? ""
+          : "Neues steht künftig im Menü unter „Beobachtet“.";
+    });
+  }
+</script>

@@ -237,6 +237,46 @@ const canonicalUrl = buildCanonicalUrl(Astro.url, Astro.site);
     text-wrap: balance;
   }
 
+  /* Small actions on a page: share, watch. */
+  .action-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--color-link);
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .action-button[hidden] {
+    display: none;
+  }
+
+  .action-button:hover {
+    background: var(--color-bg-hover);
+  }
+
+  .action-button[aria-pressed="true"] {
+    border-color: currentColor;
+    background: var(--color-info-bg);
+    color: var(--color-info);
+    font-weight: 600;
+  }
+
+  .action-button svg {
+    flex-shrink: 0;
+  }
+
+  @media (pointer: coarse) {
+    .action-button {
+      min-height: 44px;
+    }
+  }
+
   /* The line under a page title: a count, a caveat, one sentence. */
   .page-lead {
     max-width: 68ch;

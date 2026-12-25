@@ -201,8 +201,9 @@ for (const data of eligibleData) {
   const modified = data.meta["paper-modified"] ?? "";
   if (created > Date.parse(cutoff)) expectedNew++;
   else if (
-    !modified.startsWith("2025-03-03") &&
-    Date.parse(modified) > Date.parse(cutoff)
+    (!modified.startsWith("2025-03-03") &&
+      Date.parse(modified) > Date.parse(cutoff)) ||
+    Date.parse(data.meta["paper-result"]) > Date.parse(cutoff)
   )
     expectedUpdated++;
 }

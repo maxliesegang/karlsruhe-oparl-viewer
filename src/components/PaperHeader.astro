@@ -1,7 +1,9 @@
 ---
 import ShareButton from "./ShareButton.astro";
+import WatchButton from "./WatchButton.astro";
 import { calendarDate } from "../shared/search-state";
 import { formatMeetingName } from "../shared/meeting-presentation";
+import type { PaperState } from "../shared/paper-state";
 import type { Paper } from "../shared/types";
 import {
   getConsultationResult,
@@ -16,9 +18,10 @@ import {
 interface Props {
   paper: Paper;
   status: PaperStatus;
+  watchState: PaperState;
 }
 
-const { paper, status } = Astro.props;
+const { paper, status, watchState } = Astro.props;
 const baseUrl = import.meta.env.BASE_URL;
 
 /** Search result cards read these as Pagefind meta — keep the names in sync
@@ -86,10 +89,13 @@ const meetingSlot = formatMeetingSlot(
     )}
   </p>
   <div class="paper-actions" data-pagefind-ignore>
+    <WatchButton reference={paper.routeReference} state={watchState} />
     <ShareButton />
     <a class="status-help" href={`${baseUrl}so-funktionierts#status`}>
       Was bedeutet der Status?
     </a>
+    {/* Filled once, after the first watched paper. */}
+    <span class="watch-hint" role="status" data-watch-hint></span>
   </div>
 </header>
 
@@ -123,6 +129,11 @@ const meetingSlot = formatMeetingSlot(
 
   .status-help {
     color: var(--color-link);
+    font-size: 0.85rem;
+  }
+
+  .watch-hint {
+    color: var(--color-text-muted);
     font-size: 0.85rem;
   }
 

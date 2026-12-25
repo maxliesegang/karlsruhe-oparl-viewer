@@ -9,6 +9,7 @@ import {
   resolvePaperSummary,
 } from "./data";
 import { getPaperDetailStaticPaths } from "./paper-detail-paths";
+import { buildPaperState } from "./paper-state";
 import { derivePaperStatus } from "./paper-status";
 import { buildSearchCardView } from "./search-presentation";
 import {
@@ -52,8 +53,22 @@ async function buildSearchIndex() {
   // Filters and URLs carry the short key; the registry still supplies names.
   for (const record of records.values())
     record.committee = record.committee.map(committeeKey);
+  const now = new Date().toISOString();
+  const changes = await Promise.all(
+    paths.map(
+      async ({ props: { paper } }) =>
+        buildPaperState(paper, await resolveConsultations(paper)).changed,
+    ),
+  );
   return {
     records,
+    /** Newest change in this build. "Seen up to" marks use it instead of the
+     * clock: a change made before a visit but published after it is still new. */
+    asOf: changes.reduce(
+      (latest, changed) =>
+        changed > latest && changed <= now ? changed : latest,
+      "",
+    ),
     options: {
       district: [
         ...new Set([...records.values()].flatMap((r) => r.district)),

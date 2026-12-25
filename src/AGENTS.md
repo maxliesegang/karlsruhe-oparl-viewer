@@ -23,7 +23,9 @@ Route entrypoints in `src/pages/`. Each file maps to a URL path.
 | `pages/fraktionen.astro`              | `/fraktionen`                  | Submitter faction overview                   |
 | `pages/fraktion/[name].astro`         | `/fraktion/[name]`             | Papers by submitter faction                  |
 | `pages/vorlage/[reference].astro`     | `/vorlage/[reference]`         | Legacy redirect → `/vorlagen/[reference]`    |
-| `pages/gespeicherte-suchen.astro`     | `/gespeicherte-suchen`         | Saved searches                               |
+| `pages/beobachtet.astro`              | `/beobachtet`                  | Watched topics and papers, and their news    |
+| `pages/gespeicherte-suchen.astro`     | `/gespeicherte-suchen`         | Legacy redirect to `/beobachtet`             |
+| `pages/vorlagen-stand/[jahr].json.ts` | `/vorlagen-stand/[jahr].json`  | Paper states that watched papers compare to  |
 | `pages/feeds.astro`                   | `/feeds`                       | Feeds by committee and district              |
 | `pages/so-funktionierts.astro`        | `/so-funktionierts`            | Council process, status labels, glossary     |
 | `pages/ueber.astro`                   | `/ueber`                       | Source, AI use, limits, privacy, contact     |
@@ -55,7 +57,7 @@ Current legacy routes: `pages/vorlagen[year].astro` and `pages/vorlage/[referenc
   slogans, rhetorical questions, reassurance and "short explained" phrasing
 - `/ueber#daten` states what the site stores and requests. Update it with any new external request, storage key, or tracker
 - If the page hosts an interactive list, wrap it with `data-pagefind-ignore`
-- Meeting pages are excluded from Pagefind so search and saved-search freshness remain paper-only
+- Meeting pages are excluded from Pagefind so search and watched-topic freshness remain paper-only
 
 ## Meeting Views
 

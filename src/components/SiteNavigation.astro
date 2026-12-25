@@ -1,4 +1,5 @@
 ---
+import WatchIcon from "./WatchIcon.astro";
 import {
   primaryNavigation,
   utilityNavigation,
@@ -42,15 +43,15 @@ function itemUrl(item: NavigationItem): string {
       aria-controls="site-menu"
       aria-expanded="false"
       data-menu-button
-      aria-describedby="saved-search-updates"
+      aria-describedby="watch-updates"
     >
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
         <path d="M4 7h16M4 12h16M4 17h16"></path>
       </svg>
       <span>Menü</span>
       <span
-        class="saved-updates-dot"
-        data-saved-updates
+        class="watch-count"
+        data-watch-count
         hidden
         aria-hidden="true"
       ></span>
@@ -78,7 +79,7 @@ function itemUrl(item: NavigationItem): string {
       </nav>
 
       <nav class="utility-navigation" aria-label="Persönliche Inhalte">
-        <p class="menu-group-label">Werkzeuge</p>
+        <p class="menu-group-label">Persönlich</p>
         <ul>
           {utilityNavigation.map((item) => {
             const isActive = item.section === currentSection;
@@ -90,24 +91,15 @@ function itemUrl(item: NavigationItem): string {
                   class="utility-link"
                   aria-current={isActive ? "page" : undefined}
                   aria-describedby={
-                    item.section === "saved"
-                      ? "saved-search-updates"
-                      : undefined
+                    item.section === "watched" ? "watch-updates" : undefined
                   }
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="18"
-                    height="18"
-                    aria-hidden="true"
-                  >
-                    <path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4V4Z" />
-                  </svg>
+                  <WatchIcon />
                   <span>{item.label}</span>
-                  {item.section === "saved" && (
+                  {item.section === "watched" && (
                     <span
-                      class="saved-updates-dot"
-                      data-saved-updates
+                      class="watch-count"
+                      data-watch-count
                       hidden
                       aria-hidden="true"
                     ></span>
@@ -120,7 +112,7 @@ function itemUrl(item: NavigationItem): string {
       </nav>
     </div>
   </div>
-  <span id="saved-search-updates" class="visually-hidden"></span>
+  <span id="watch-updates" class="visually-hidden"></span>
 </header>
 <div class="menu-overlay" data-menu-overlay hidden></div>
 
@@ -218,21 +210,26 @@ function itemUrl(item: NavigationItem): string {
     font-size: 0.88rem;
   }
 
-  .saved-updates-dot {
-    width: 7px;
-    height: 7px;
+  .watch-count {
+    box-sizing: border-box;
+    min-width: 19px;
+    padding: 0 5px;
     flex-shrink: 0;
-    border-radius: 50%;
+    border-radius: 999px;
     background: var(--color-danger);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 19px;
+    text-align: center;
   }
 
-  .utility-link svg {
+  .watch-count[hidden] {
+    display: none;
+  }
+
+  .utility-link :global(svg) {
     flex-shrink: 0;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 2;
   }
 
   .menu-group-label,
@@ -359,7 +356,8 @@ function itemUrl(item: NavigationItem): string {
 </style>
 
 <script>
-  import { initSavedSearchUpdates } from "../shared/saved-search-updates";
+  import { onWatchUpdates } from "../shared/watch-updates";
+
   function initNavigation() {
     const header = document.querySelector<HTMLElement>("[data-site-header]");
     const button =
@@ -437,5 +435,17 @@ function itemUrl(item: NavigationItem): string {
   }
 
   initNavigation();
-  initSavedSearchUpdates();
+  onWatchUpdates(({ count, items }) => {
+    for (const badge of document.querySelectorAll<HTMLElement>(
+      "[data-watch-count]",
+    )) {
+      badge.textContent = count;
+      badge.hidden = !count;
+    }
+    document.getElementById("watch-updates")!.textContent = count
+      ? items.length === 1
+        ? "1 Neuigkeit"
+        : `${count} Neuigkeiten`
+      : "";
+  });
 </script>

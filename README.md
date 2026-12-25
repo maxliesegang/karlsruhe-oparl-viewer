@@ -18,7 +18,7 @@ It builds from an OParl-based JSON mirror and publishes to GitHub Pages.
 - Browse upcoming meetings and public agendas.
 - Subscribe to updates by committee or district through feeds.
 - Download an individual meeting as an `.ics` calendar event.
-- See new and updated results for saved searches since they were last opened.
+- Watch topics and single papers; news shows in the menu, on the home page and under `/beobachtet`.
 
 ## Stack
 
@@ -126,7 +126,7 @@ enumerating the directory.
 - `src/components/SearchPanel.astro` is the one search-and-browse UI (home, district and faction pages).
 - `src/components/FilterSelect.astro` renders each filter dropdown.
 - `src/shared/search-panel-controller.ts` runs Pagefind queries, renders result cards in batches, and syncs URL state.
-- `src/shared/search-state.ts` defines the normalized search state (text, filters, sort) shared by URLs and saved searches.
+- `src/shared/search-state.ts` defines the normalized search state (text, filters, sort) shared by URLs and watched topics.
 - `src/shared/search-index.ts` builds per-paper filter values and options for the Pagefind index. See [SEARCH.md](SEARCH.md).
 
 ## Deployment
