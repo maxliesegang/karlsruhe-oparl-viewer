@@ -1,4 +1,5 @@
 ---
+import { loadMapData } from "../../shared/places-data";
 import { getPaperDetailStaticPaths } from "../../shared/paper-detail-paths";
 import Layout from "../../layouts/Layout.astro";
 import PaperListPage from "../../components/PaperListPage.astro";
@@ -39,6 +40,10 @@ const ortschaft = getDistrictOrtschaft(
 );
 
 const papers = districtPapers;
+const hasPlaces = (await loadMapData()).papers.some(
+  ({ districts, places }) =>
+    places.length > 0 && districts.includes(districtName),
+);
 ---
 
 <Layout
@@ -57,11 +62,18 @@ const papers = districtPapers;
     {/* The paper count lives in the search toolbar; the row keeps only what
         leads elsewhere. */}
     <div slot="intro">
-      {(districtFeed || ortschaft) && (
+      {(districtFeed || ortschaft || hasPlaces) && (
         <p class="district-links" data-pagefind-ignore>
           {ortschaft && (
             <a href={buildOrtschaftMeetingsUrl(baseUrl, ortschaft)}>
               Sitzungen des Ortschaftsrats {ortschaft}
+            </a>
+          )}
+          {hasPlaces && (
+            <a
+              href={`${baseUrl}orte?stadtteil=${encodeURIComponent(districtName)}`}
+            >
+              Orte auf der Karte
             </a>
           )}
           {districtFeed && (

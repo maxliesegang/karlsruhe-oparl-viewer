@@ -26,6 +26,11 @@ Data fetching, caching, filtering logic, utilities, and TypeScript types.
 | `meeting-digest.ts`             | Generated sitting previews: leads, record id, mirror URL |
 | `meeting-digest-loader.ts`      | Fetches a sitting preview from the mirror in the browser |
 | `syndication-feeds.ts`          | Feed catalog indexing, labels, and shared feed URL       |
+| `places-contract.ts`            | Validates the two place files and their cross-references |
+| `places-data.ts`                | Loads places at build time, builds the `/orte` index     |
+| `places.ts`                     | Place labels, search and filters                         |
+| `places-controller.ts`          | `/orte` list, URL state and selection                    |
+| `places-map.ts`                 | Leaflet map over the local `public/stadtplan.json`       |
 | `utils.ts`                      | URL, date, and slug helpers                              |
 | `pagefind-client.ts`            | Pagefind module loading, search types, freshness stats   |
 | `pagefind-config.ts`            | Search panel selectors, sort presets, build-time flag    |
@@ -78,6 +83,11 @@ syndication-data/docs (data-source.ts, DATA_LOCAL_DIR)
 - Roll calls: `paper-votes.json` is optional and keyed by numeric file id, not
   by paper. `total` includes the mayor, `groups` does not. All groups are shown,
   the submitter filter's hidden ones included, or the table would not add up
+- Places: `paper-orte.json` and `orte.geojson` are used together or not at all.
+  If one is missing, invalid or not version 4, the build warns and continues
+  without places; `/orte` then shows a notice. A new upstream version needs a
+  change to `LOCATION_DATA_VERSION`. Only `targets` count as affected places;
+  boundaries, endpoints and locators are orientation
 - The bulk import flattened `modified` onto `BULK_MODIFIED_DATE = "2025-03-03"`
   for ~87% of papers (12,228 of 14,004), so anything ordered or bucketed by
   `modified` must fall back to the paper's own `date`. `getPaperYear()` does

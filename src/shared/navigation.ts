@@ -1,5 +1,5 @@
 export type NavigationSection =
-  "search" | "meetings" | "districts" | "submitters" | "watched";
+  "search" | "places" | "meetings" | "districts" | "submitters" | "watched";
 
 export interface NavigationItem {
   section: NavigationSection;
@@ -24,6 +24,7 @@ export const primaryNavigation: NavigationItem[] = [
     label: "Stadtteile",
     path: "stadtteile",
   },
+  { section: "places", label: "Orte", path: "orte" },
   {
     section: "submitters",
     label: "Fraktionen",

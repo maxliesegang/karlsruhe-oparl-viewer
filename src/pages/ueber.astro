@@ -31,12 +31,21 @@ const baseUrl = import.meta.env.BASE_URL;
     Sprachmodell. Sie sind gekennzeichnet. Niemand liest sie vor der
     Veröffentlichung gegen, Fehler sind also möglich.
   </p>
+  <p>
+    Orte werden den Vorlagen automatisch zugeordnet, teils anhand des Titels,
+    teils durch ein Sprachmodell. Die Fundstellen stehen auf der Seite der
+    Vorlage.
+  </p>
 
   <h2 id="grenzen">Bekannte Lücken</h2>
   <ul>
     <li>
       Eine Vorlage wird einem Stadtteil zugeordnet, wenn er im Text vorkommt.
       Manchmal wird er dort nur nebenbei erwähnt.
+    </li>
+    <li>
+      Auf der <a href={`${baseUrl}orte`}>Ortskarte</a> fehlen noch viele
+      Vorlagen. Bei den meisten wurde bisher nur der Titel ausgewertet.
     </li>
     <li>
       Manche Ergebnisse fehlen, weil sie im Ratsinformationssystem nicht
@@ -67,6 +76,15 @@ const baseUrl = import.meta.env.BASE_URL;
       Beobachtete Themen und Vorlagen liegen nur in Ihrem Browser. Wenn Sie
       Themen beobachten, merkt er sich dazu, welche neuen Vorlagen Sie schon
       geöffnet haben. Wenn Sie die Browserdaten löschen, ist beides weg.
+    </li>
+    <li>
+      Die Ortskarte lädt Straßen, Grünflächen und Gewässer direkt von dieser
+      Website. Beim Verschieben und Zoomen gehen keine Anfragen an externe
+      Kartendienste. Die Kartendaten stammen von{" "}
+      <a href="https://www.openstreetmap.org/copyright">
+        OpenStreetMap-Mitwirkenden
+      </a>{" "}
+      (ODbL).
     </li>
     <li>
       Die Suche läuft in Ihrem Browser. Der Suchbegriff steht in der

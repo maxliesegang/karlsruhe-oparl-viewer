@@ -1,0 +1,661 @@
+---
+import Layout from "../layouts/Layout.astro";
+import PageContainer from "../components/PageContainer.astro";
+import FilterSelect from "../components/FilterSelect.astro";
+import { loadMapData } from "../shared/places-data";
+import { kinds } from "../shared/places";
+const { papers } = await loadMapData();
+const years = [
+  ...new Set(papers.map((p) => p.date.slice(0, 4)).filter(Boolean)),
+]
+  .sort()
+  .reverse();
+const districts = [...new Set(papers.flatMap((p) => p.districts))].sort(
+  (a, b) => a.localeCompare(b, "de"),
+);
+const base = import.meta.env.BASE_URL;
+---
+
+<Layout
+  title="Orte"
+  description="Vorlagen des Karlsruher Gemeinderats zu Straßen, Schulen, Plätzen und anderen Orten, auf einer Karte und als Liste."
+  pagefindIgnore
+  navigationSection="places"
+>
+  <PageContainer>
+    <h1 class="page-header">Orte in Karlsruhe</h1>
+    <p class="page-lead">
+      Vorlagen zu Straßen, Schulen, Plätzen und anderen Orten.
+    </p>
+    {papers.length === 0 ? (
+      <p>
+        Die Ortsdaten sind derzeit nicht verfügbar.{" "}
+        <a href={base + "stadtteile"}>Zu den Stadtteilen</a>
+      </p>
+    ) : (
+      <div id="places" data-base={base}>
+        <form role="search" aria-label="Orte und Vorlagen">
+          <label class="query">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              width="18"
+              height="18"
+            >
+              <circle cx="8.5" cy="8.5" r="5.5" />
+              <path d="m13 13 4 4" />
+            </svg>
+            <span class="visually-hidden">
+              Ort, Titel oder Vorlagennummer suchen
+            </span>
+            <input
+              type="search"
+              id="place-query"
+              placeholder="Straße, Schule oder Vorlagen-Nr. …"
+              autocomplete="off"
+            />
+          </label>
+          <div class="toolbar">
+            <button
+              type="button"
+              id="filters-toggle"
+              class="pill"
+              aria-expanded="false"
+              aria-controls="place-filters"
+            >
+              Filter
+              <span id="filter-count" aria-hidden="true" hidden></span>
+            </button>
+            <div
+              id="active-filters"
+              role="group"
+              aria-label="Aktive Filter"
+            ></div>
+            <button
+              type="button"
+              id="view-toggle"
+              class="pill"
+              aria-controls="map-panel"
+            >
+              Nur Liste
+            </button>
+          </div>
+          <div id="place-filters" hidden>
+            <FilterSelect
+              id="stadtteil"
+              label="Stadtteil der Vorlage"
+              options={districts}
+            />
+            <FilterSelect
+              id="art"
+              label="Art des Ortes"
+              options={Object.entries(kinds)
+                .map(([value, label]) => ({ value, label }))
+                .sort(
+                  (a, b) =>
+                    Number(a.value === "place") - Number(b.value === "place") ||
+                    a.label.localeCompare(b.label, "de"),
+                )}
+            />
+            <FilterSelect id="jahr" label="Jahr der Vorlage" options={years} />
+            <button type="reset" id="filters-reset" hidden>
+              Zurücksetzen
+            </button>
+          </div>
+        </form>
+        <p id="location-error" hidden role="alert"></p>
+        <noscript>
+          Für die interaktive Karte und Ortssuche aktivieren Sie bitte
+          JavaScript. <a href={base + "stadtteile"}>Vorlagen nach Stadtteil</a>
+        </noscript>
+        <div class="workspace">
+          <div id="map-panel">
+            <div class="map-box">
+              <div
+                id="city-map"
+                aria-label="Interaktive Ortskarte"
+                role="region"
+              ></div>
+              <button
+                id="city-reset"
+                type="button"
+                title="Ganze Stadt anzeigen"
+              >
+                Ganz Karlsruhe
+              </button>
+            </div>
+            <div class="map-note">
+              <span id="map-caption">
+                Zahlen bündeln mehrere Orte. Wählen Sie einen Kreis, um mehr zu
+                sehen.
+              </span>
+              <a href="https://www.openstreetmap.org/copyright">
+                © OpenStreetMap-Mitwirkende
+              </a>
+            </div>
+          </div>
+          <section class="results" aria-labelledby="places-heading">
+            <div class="result-head">
+              <button id="back-places" hidden>
+                ← Alle Orte
+              </button>
+              <h2
+                id="places-heading"
+                tabindex="-1"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                Orte werden geladen …
+              </h2>
+              <p id="result-info" hidden></p>
+              <div class="sort-control">
+                <label for="sort">Sortierung</label>
+                <select id="sort">
+                  <option value="">Neueste Vorlagen</option>
+                  <option value="anzahl">Meiste Vorlagen</option>
+                  <option value="name">Name A–Z</option>
+                </select>
+              </div>
+            </div>
+            <div id="place-items"></div>
+            <button hidden id="show-more">
+              Weitere anzeigen
+            </button>
+            <a id="search-all" hidden></a>
+          </section>
+        </div>
+        <details class="explain">
+          <summary>Wie werden die Orte zugeordnet?</summary>
+          <p>
+            Die Orte werden automatisch erkannt, oft nur anhand des Titels. Bei
+            einem Teil der Vorlagen wertet ein Sprachmodell auch die Dokumente
+            aus. Es fehlen noch viele Vorlagen, und einzelne Zuordnungen können
+            falsch sein. Die Fundstellen stehen auf der Seite der Vorlage.
+          </p>
+          <p>
+            Eine Straße ist immer ganz markiert, auch wenn nur ein Abschnitt
+            betroffen ist. Ein Punkt kann für eine größere Fläche stehen.
+          </p>
+          <p>
+            Der Stadtteilfilter richtet sich nach der Vorlage. Sie kann auch
+            Orte in anderen Stadtteilen betreffen.
+          </p>
+          <p>
+            Kartendaten ©{" "}
+            <a href="https://www.openstreetmap.org/copyright">
+              OpenStreetMap-Mitwirkende
+            </a>{" "}
+            unter{" "}
+            <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>.{" "}
+            <a href={base + "orte.geojson"}>Orte als GeoJSON</a>
+          </p>
+        </details>
+      </div>
+    )}
+  </PageContainer>
+</Layout>
+<script>
+  import { initPlaces } from "../shared/places-controller";
+  const root = document.querySelector<HTMLElement>("#places");
+  if (root) void initPlaces(root);
+</script>
+<style>
+  #places {
+    margin: 18px 0 32px;
+    --panel-height: clamp(440px, 61vh, 690px);
+  }
+  #places :global([hidden]) {
+    display: none !important;
+  }
+  /* Search box, filter pill and chips follow the paper search panel. */
+  .query {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 6px 14px;
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    box-shadow: 0 2px 5px #00000006;
+    color: var(--color-text-muted);
+  }
+  .query svg {
+    flex-shrink: 0;
+  }
+  .query:focus-within {
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 22%, #fff);
+  }
+  input {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 6px 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 1rem;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  button,
+  select {
+    font: inherit;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+  .pill,
+  #show-more,
+  .sort-control select {
+    min-height: 34px;
+    padding: 5px 13px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background-color: #fff;
+    font-size: 0.84rem;
+  }
+  .pill,
+  #show-more {
+    font-weight: 600;
+  }
+  .pill:hover,
+  #show-more:hover,
+  .sort-control select:hover {
+    border-color: var(--color-text-muted);
+  }
+  #filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  #filters-toggle::before,
+  .explain summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin: -2px 2px 0 0;
+    border-right: 1.5px solid;
+    border-bottom: 1.5px solid;
+    transform: rotate(45deg);
+  }
+  #filters-toggle[aria-expanded="true"] {
+    background-color: var(--color-bg-card);
+  }
+  #filters-toggle[aria-expanded="true"]::before,
+  .explain[open] summary::before {
+    margin-top: 3px;
+    transform: rotate(-135deg);
+  }
+  #filter-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--color-link);
+    color: #fff;
+    font-size: 0.7rem;
+    line-height: 1;
+  }
+  #active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+  #active-filters :global(.chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 4px 11px;
+    border: 1px solid color-mix(in srgb, var(--color-link) 25%, #fff);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-link) 8%, #fff);
+    color: var(--color-link-hover);
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  #active-filters :global(.chip:hover) {
+    background: color-mix(in srgb, var(--color-link) 15%, #fff);
+  }
+  #active-filters :global(.chip-remove) {
+    font-size: 1rem;
+    line-height: 1;
+  }
+  #view-toggle {
+    margin-left: auto;
+  }
+  #place-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 14px 20px;
+    margin-top: 12px;
+    padding: 18px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg-card);
+  }
+  #filters-reset {
+    min-height: 38px;
+    padding: 5px 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 0.84rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .sort-control {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 8px;
+  }
+  .sort-control label {
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(305px, 1fr);
+    gap: 18px;
+    margin: 16px 0;
+    align-items: start;
+  }
+  .workspace:has(#map-panel[hidden]) {
+    display: block;
+  }
+  #map-panel {
+    scroll-margin-top: calc(var(--site-header-height) + 10px);
+  }
+  .results :global(.row.reference),
+  .results :global(.row.reference:hover) {
+    cursor: default;
+    background: var(--color-bg-card);
+  }
+  .results :global(.row.reference strong) {
+    color: var(--color-text);
+  }
+  #city-map :global(.place-sheet) {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    z-index: 1000;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    max-height: 70%;
+    padding: 12px 14px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    border-radius: var(--radius);
+    background: #fff;
+    box-shadow: 0 2px 10px #0003;
+    font: 0.9rem/1.4 var(--font-family);
+    cursor: default;
+  }
+  #city-map :global(.place-sheet strong) {
+    flex: 1 0 calc(100% - 50px);
+  }
+  #city-map :global(.place-sheet button) {
+    min-height: 36px;
+    padding: 5px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    color: var(--color-link);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  #city-map :global(.place-sheet .sheet-close) {
+    min-width: 36px;
+    margin: -6px -8px -6px 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 1.25rem;
+    text-align: center;
+  }
+  #city-map :global(.place-sheet .sheet-zoom) {
+    border-color: transparent;
+    background: transparent;
+    font-weight: 600;
+  }
+  .map-box {
+    position: relative;
+    isolation: isolate;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    background: #eff2ed;
+  }
+  #city-map {
+    height: var(--panel-height);
+    background: #f0f1ed;
+    z-index: 0;
+    font: inherit;
+  }
+  #city-reset {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    min-height: 34px;
+    padding: 5px 13px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 0.82rem;
+    font-weight: 600;
+    box-shadow: 0 1px 5px #0002;
+  }
+  .map-note {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+    line-height: 1.45;
+    margin: 7px 0;
+  }
+  a,
+  .results :global(a) {
+    color: var(--color-link);
+  }
+  .results {
+    background: white;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    scroll-margin-top: calc(var(--site-header-height) + 10px);
+  }
+  #map-panel:not([hidden]) + .results {
+    max-height: var(--panel-height);
+    overflow-y: auto;
+  }
+  .result-head {
+    padding: 16px;
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 1;
+    border-bottom: 1px solid var(--color-border);
+  }
+  #map-panel[hidden] + .results .result-head {
+    position: static;
+  }
+  h2 {
+    font-size: 1.14rem;
+    margin: 0;
+  }
+  #places-heading:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+  #back-places {
+    color: var(--color-link);
+    min-height: 32px;
+    padding: 0;
+    border: none;
+    margin-bottom: 4px;
+    background: transparent;
+    font-size: 0.88rem;
+  }
+  #result-info,
+  .results :global(.sub) {
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--color-text-muted);
+    margin: 4px 0 0;
+  }
+  .results :global(.row) {
+    display: block;
+    width: 100%;
+    background: white;
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+    border: none;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 13px 16px;
+    box-sizing: border-box;
+    cursor: pointer;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+  .results :global(.row:hover),
+  .results :global(.row:focus-visible) {
+    background: #f1f7fe;
+    outline-offset: -3px;
+  }
+  .results :global(.row strong) {
+    color: var(--color-link);
+    font-size: 0.98rem;
+  }
+  .results :global(.row .sub) {
+    display: block;
+  }
+  .results :global(.group-title) {
+    font-size: 0.88rem;
+    margin: 14px 16px 4px;
+  }
+  .results :global(.row .count) {
+    float: right;
+    font-size: 0.8rem;
+    background: var(--color-info-bg);
+    padding: 3px 9px;
+    border-radius: 12px;
+    color: var(--color-info);
+    font-weight: 600;
+    margin: 0 0 4px 5px;
+  }
+  #show-more {
+    display: block;
+    margin: 12px auto;
+  }
+  #search-all {
+    display: block;
+    padding: 13px 16px;
+    font-size: 0.88rem;
+    text-decoration: none;
+  }
+  #search-all:hover {
+    text-decoration: underline;
+  }
+  .explain {
+    color: var(--color-text-muted);
+    font-size: 0.92rem;
+    line-height: 1.5;
+    max-width: 76ch;
+  }
+  .explain summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  .explain summary::-webkit-details-marker {
+    display: none;
+  }
+  .explain summary:hover {
+    color: var(--color-text);
+  }
+  #city-map :global(.place-dot) {
+    background: #0764ba;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 5px #00254d66;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: white;
+    box-sizing: border-box;
+  }
+  #city-map :global(.place-dot:hover),
+  #city-map :global(.place-dot:focus) {
+    color: #222;
+    background: var(--color-primary);
+    outline: 2px solid #175f94;
+  }
+  #city-map :global(.leaflet-tooltip) {
+    font: 600 0.85rem var(--font-family);
+    white-space: normal;
+    min-width: max-content;
+    border: 0;
+  }
+  #city-map :global(.place-tip) {
+    width: max-content;
+    min-width: 0;
+    max-width: min(250px, 50vw - 50px);
+    font-weight: 400;
+    line-height: 1.45;
+  }
+  #city-map :global(.tip-title) {
+    font-weight: 700;
+  }
+  @media (max-width: 760px) {
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    #place-filters {
+      padding: 14px;
+    }
+    #city-map {
+      height: clamp(245px, 39svh, 400px);
+    }
+    #map-panel:not([hidden]) + .results {
+      max-height: none;
+      overflow: visible;
+    }
+    .result-head {
+      position: static;
+    }
+    .map-note {
+      font-size: 0.75rem;
+    }
+  }
+</style>

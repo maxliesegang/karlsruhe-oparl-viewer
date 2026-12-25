@@ -132,8 +132,11 @@ async function loadRecord<T>(
 }
 
 /** An optional JSON object, used for data artifacts added after older checkouts. */
-async function loadOptionalObject<T>(name: string): Promise<T | undefined> {
-  const path = resolve(DATA_ROOT, `${name}${JSON_SUFFIX}`);
+async function loadOptionalObject<T>(
+  name: string,
+  suffix: ".json" | ".geojson" = JSON_SUFFIX,
+): Promise<T | undefined> {
+  const path = resolve(DATA_ROOT, `${name}${suffix}`);
   const contents = await readOptionalFile(path);
   return contents === undefined ? undefined : parseObject<T>(contents, path);
 }

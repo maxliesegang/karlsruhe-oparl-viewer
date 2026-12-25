@@ -1,0 +1,11 @@
+[out:json][timeout:90][bbox:48.936,8.245,49.12,8.57];
+(
+  way["natural"="water"];
+  way["waterway"="river"];
+  way["natural"="wood"];
+  way["landuse"="forest"];
+  way["leisure"="park"];
+  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|pedestrian)$"];
+  node["place"~"^(suburb|quarter|town|village)$"];
+);
+out tags geom qt;

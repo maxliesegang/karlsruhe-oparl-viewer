@@ -20,6 +20,9 @@ Route entrypoints in `src/pages/`. Each file maps to a URL path.
 | `pages/vorlagen/[reference].astro`    | `/vorlagen/[reference]`        | Paper detail page                            |
 | `pages/stadtteile.astro`              | `/stadtteile`                  | District overview                            |
 | `pages/stadtteil/[name].astro`        | `/stadtteil/[name]`            | Papers for one district                      |
+| `pages/orte.astro`                    | `/orte`                        | Places as map and list, client-side filters  |
+| `pages/orte-index.json.ts`            | `/orte-index.json`             | Places and their papers, loaded by `/orte`   |
+| `pages/orte.geojson.ts`               | `/orte.geojson`                | Place geometry, loaded with the map only     |
 | `pages/fraktionen.astro`              | `/fraktionen`                  | Submitter faction overview                   |
 | `pages/fraktion/[name].astro`         | `/fraktion/[name]`             | Papers by submitter faction                  |
 | `pages/vorlage/[reference].astro`     | `/vorlage/[reference]`         | Legacy redirect → `/vorlagen/[reference]`    |

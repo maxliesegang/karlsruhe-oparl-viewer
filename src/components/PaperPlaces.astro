@@ -1,0 +1,222 @@
+---
+import { loadLocationIndex } from "../shared/places-data";
+import { getOParlEntityId, normalizeOParlUrl } from "../shared/utils";
+import { describeUnits, roles, unitIds } from "../shared/places";
+import type { Paper } from "../shared/types";
+const { paper, index } = Astro.props as {
+  paper: Paper;
+  index: NonNullable<Awaited<ReturnType<typeof loadLocationIndex>>>;
+};
+const id = getOParlEntityId(paper.id);
+const links = index.papers[id] ?? [];
+const scope = index.spatial?.[id];
+const base = import.meta.env.BASE_URL + "orte";
+const evidence = [...links, ...(scope?.references ?? [])];
+const groups = scope?.units.length
+  ? describeUnits(scope.units)
+  : [
+      {
+        title: "",
+        unit: {
+          form: "unknown" as const,
+          targets: links.map((e) => e.place),
+          boundaries: [],
+          endpoints: [],
+          locators: [],
+        },
+      },
+    ];
+const total = groups.reduce((sum, { unit }) => sum + unitIds(unit).length, 0);
+// Long lists fold, so they do not push the rest of the sidebar away.
+const folded = total > 6;
+const GroupList = folded ? "details" : "div";
+const roleKeys = ["boundaries", "endpoints", "locators"] as const;
+const titleOnly = links[0]?.basis === "title";
+---
+
+<section
+  class="section-card places-card"
+  aria-labelledby="paper-places"
+  data-pagefind-ignore
+>
+  <h2 id="paper-places" class="section-heading">
+    Orte
+  </h2>
+  <GroupList>
+    {folded && <summary>{total} Orte anzeigen</summary>}
+    {groups.map(({ title, unit }) => (
+      <div class="group">
+        {title && <h3>{title}</h3>}
+        {unit.targets.length > 0 && (
+          <ul>
+            {unit.targets.map((place) => (
+              <li>
+                <a href={base + "?ort=" + encodeURIComponent(place)}>
+                  {index.places[place].name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {roleKeys.map(
+          (key) =>
+            unit[key].length > 0 && (
+              <p>
+                <span class="muted">{roles[key]}:</span>{" "}
+                {unit[key].map((place) => index.places[place].name).join(", ")}
+              </p>
+            ),
+        )}
+      </div>
+    ))}
+  </GroupList>
+  <a class="map-link" href={base + "?vorlage=" + encodeURIComponent(id)}>
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+    Auf der Karte ansehen
+  </a>
+  <details>
+    <summary>Fundstellen ({evidence.length})</summary>
+    {evidence.map((e) => {
+      const file = e.file
+        ? paper.auxiliaryFile?.find((f) => getOParlEntityId(f.id) === e.file)
+        : undefined;
+      return (
+        <div class="source">
+          <b>{index.places[e.place].name}</b>
+          <blockquote>„{e.quote}“</blockquote>
+          {file?.accessUrl ? (
+            <a
+              href={
+                normalizeOParlUrl(file.accessUrl) +
+                (e.page ? "#page=" + e.page : "")
+              }
+            >
+              {file.name || "Dokument"}
+              {e.page ? ", S. " + e.page : ""}
+            </a>
+          ) : e.file ? (
+            "Dokument"
+          ) : (
+            "Titel der Vorlage"
+          )}
+        </div>
+      );
+    })}
+  </details>
+  <p class="muted source-note">
+    {titleOnly ? "Automatisch im Titel erkannt." : "Automatisch zugeordnet."}{" "}
+    {index.coverage[id]?.truncated &&
+      "Nur ein Teil der Ortsangaben wurde geprüft. "}
+    Ortsdaten ©{" "}
+    <a href="https://www.openstreetmap.org/copyright">
+      OpenStreetMap-Mitwirkende
+    </a>
+  </p>
+</section>
+
+<style>
+  .places-card {
+    font-size: 0.92rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  a {
+    color: var(--color-link);
+  }
+  .muted {
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+  }
+  .group + .group {
+    margin-top: 12px;
+  }
+  h3 {
+    margin: 0 0 6px;
+    font-size: 0.92rem;
+  }
+  p {
+    margin: 6px 0 0;
+  }
+  /* Same chips as the districts and factions under "Eckdaten". */
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li a {
+    display: inline-block;
+    padding: 3px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+  li a:hover {
+    border-color: var(--color-link);
+    background: #fff;
+    text-decoration: underline;
+  }
+  .map-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    margin: 12px 0 6px;
+    text-decoration: none;
+  }
+  .map-link:hover {
+    text-decoration: underline;
+  }
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 0;
+    color: var(--color-link);
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin-right: 3px;
+    border-right: 1.5px solid;
+    border-bottom: 1.5px solid;
+    transform: rotate(-45deg);
+  }
+  details[open] > summary::before {
+    transform: rotate(45deg);
+  }
+  details[open] > .group {
+    margin-top: 8px;
+  }
+  .source {
+    margin: 10px 0;
+    font-size: 0.86rem;
+  }
+  blockquote {
+    margin: 4px 0;
+  }
+  .source-note {
+    font-size: 0.78rem;
+  }
+</style>

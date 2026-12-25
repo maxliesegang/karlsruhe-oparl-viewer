@@ -99,6 +99,7 @@ npm run format
 - `/feeds` -> update feeds by committee and district
 - `/stadtteile` -> district overview
 - `/stadtteil/[name]` -> papers for one district
+- `/orte` -> places on a map and as a list
 - `/vorlage/[reference]` -> legacy redirect to `/vorlagen/[reference]`
 
 ## Data Flow
@@ -128,6 +129,21 @@ enumerating the directory.
 - `src/shared/search-panel-controller.ts` runs Pagefind queries, renders result cards in batches, and syncs URL state.
 - `src/shared/search-state.ts` defines the normalized search state (text, filters, sort) shared by URLs and watched topics.
 - `src/shared/search-index.ts` builds per-paper filter values and options for the Pagefind index. See [SEARCH.md](SEARCH.md).
+
+## Orte
+
+`/orte` verbindet die Ortsliste mit einer lokal gerenderten Karte. Filter und Auswahl stehen in der URL (`q`, `art`, `jahr`, `stadtteil`, `sort`, `ort` oder `vorlage`). Mit `?ansicht=liste` bleibt die Darstellung ohne Leaflet und ohne Geometriedownload. Der Kartenausschnitt begrenzt die Liste beim Verschieben und Zoomen vorübergehend. Der Stadtteilfilter verwendet die Zuordnung der Vorlage.
+
+Beim Build prüft Ajv die v4-Dateien `paper-orte.json` und `orte.geojson` gegen die mitgelieferten JSON-Schemas. Fehlt eine Datei, ist sie ungültig oder hat sie eine andere Version, wird die Seite ohne Orte gebaut. Der Grund steht als Warnung im Build-Log. Der kompakte Suchindex enthält nur erreichbare Vorlagenseiten und keine Textauszüge. Als betroffen zählen ausschließlich direkte Zuordnungen. Eine Vorlage kann auch nur ein Gebiet beschreiben. Die Rollen und Belege stehen dann auf der Detailseite. Die Karte stellt die bekannten Geometrien dar, ohne Grenzen oder Straßenabschnitte zu errechnen.
+
+### Lokaler Stadtplan
+
+Die Hintergrunddaten in `public/stadtplan.json` stammen von © [OpenStreetMap-Mitwirkenden](https://www.openstreetmap.org/copyright) und stehen unter [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Die Datei enthält vereinfachte Zeichenebenen für die Orientierung. Die Kartenansicht nutzt keine externen Kacheln. Bei Bedarf separat aktualisieren:
+
+```sh
+curl -fsSG --compressed -A 'karlsruhe-oparl-viewer/places-map' --data-urlencode data@scripts/karlsruhe-map.overpass https://overpass-api.de/api/interpreter -o /tmp/karlsruhe-map.json
+node scripts/build-places-map.mjs /tmp/karlsruhe-map.json
+```
 
 ## Deployment
 

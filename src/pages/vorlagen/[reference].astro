@@ -6,6 +6,9 @@ import Layout from "../../layouts/Layout.astro";
 import PageContainer from "../../components/PageContainer.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import PaperHeader from "../../components/PaperHeader.astro";
+import PaperPlaces from "../../components/PaperPlaces.astro";
+import { loadLocationIndex } from "../../shared/places-data";
+import { getOParlEntityId } from "../../shared/utils";
 import PaperFacts from "../../components/PaperFacts.astro";
 import PaperSummary from "../../components/PaperSummary.astro";
 import PaperVotes from "../../components/PaperVotes.astro";
@@ -39,6 +42,12 @@ interface Props {
 }
 
 const { paper } = Astro.props;
+const locations = await loadLocationIndex();
+const recordId = getOParlEntityId(paper.id);
+const showPlaces = !!(
+  locations?.papers[recordId]?.length ||
+  locations?.spatial?.[recordId]?.units.length
+);
 
 const [
   organizations,
@@ -100,6 +109,7 @@ const sections = [
   { id: "paper-timeline", label: "Verlauf" },
   { id: "paper-files", label: "Dokumente" },
   { id: "paper-facts", label: "Eckdaten" },
+  showPlaces && { id: "paper-places", label: "Orte" },
 ].filter((section) => section !== false && section !== undefined);
 ---
 
@@ -193,6 +203,9 @@ const sections = [
           organizations={organizations}
           submitters={submitters}
         />
+        {locations && showPlaces && (
+          <PaperPlaces paper={paper} index={locations} />
+        )}
         <RelatedPapers {...relatedPapers} />
       </aside>
     </div>

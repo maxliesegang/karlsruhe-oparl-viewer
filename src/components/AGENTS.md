@@ -35,6 +35,7 @@ Reusable UI components. Prefer extending existing components over creating new o
 | `HomeHighlights.astro`       | Home entry points: latest decisions, next agendas                        |
 | `SearchResultCard.astro`     | Prerendered result card, twin of the controller's `card()`               |
 | `PaperVotes.astro`           | Council roll calls: totals, table by group — only if present             |
+| `PaperPlaces.astro`          | Places of a paper with roles and source quotes — only if present         |
 | `PaperTimeline.astro`        | Paper lifecycle, consultations, and decisions                            |
 | `RelatedPapers.astro`        | Procedural links + collapsed topical recommendations                     |
 
