@@ -93,7 +93,11 @@ export function fuseQueryResults<T extends RankableResult>(
           left.list - right.list ||
           left.rank - right.rank,
       )
-      .map(({ result, score }) => (scored ? { ...result, score } : result)),
+      // Same objects, not copies: once Pagefind's own result object is garbage
+      // collected, its worker drops the data and `data()` returns null.
+      .map(({ result, score }) =>
+        scored ? Object.assign(result, { score }) : result,
+      ),
     ...unkeyed,
   ];
 }

@@ -104,8 +104,11 @@ test("a paper found by several queries appears once with its best score", () => 
 
 test("fusion keeps the result objects' own fields and lazy data", () => {
   const data = async () => ({ url: "/x" });
-  const [fused] = fuseQueryResults([[{ id: "x", score: 3, data }]]);
+  const original = { id: "x", score: 3, data };
+  const [fused] = fuseQueryResults([[original]]);
   assert.equal(fused.data, data);
+  // A copy would let Pagefind release the data while it is still needed.
+  assert.equal(fused, original);
 });
 
 test("without scores, fusion concatenates in query order", () => {
