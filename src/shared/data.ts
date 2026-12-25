@@ -1,6 +1,7 @@
 import { dataSource, FILE_READ_CONCURRENCY } from "./data-source";
 import { comparePapersForList, isBulkImportedPaper } from "./paper-grouping";
 import { mapConcurrent, memoizeAsync } from "./async-utils";
+import { warnBuildingWithout } from "./build-warning";
 import {
   buildSyndicationFeedCatalog,
   type SyndicationFeedCatalog,
@@ -15,7 +16,11 @@ import { MEETING_DIGEST_LEADS } from "./meeting-digest";
 import { buildMeetingFilterModel } from "./meeting-filters";
 import { parseOrtschaftName } from "./meeting-presentation";
 import { selectSimilarPapers } from "./paper-similarity";
-import { buildPaperVotes, type PaperVote } from "./paper-votes";
+import {
+  buildPaperVotes,
+  checkPaperVoteIndex,
+  type PaperVote,
+} from "./paper-votes";
 import type {
   FileContent,
   Meeting,
@@ -38,7 +43,6 @@ import type {
 } from "./types";
 
 const PAPER_SUBMITTER_INDEX_VERSION = 3;
-const PAPER_VOTE_INDEX_VERSION = 1;
 
 const SUBMITTER_NAME_OVERRIDES: Record<string, string> = {
   afd: "-",
@@ -262,16 +266,16 @@ export const loadPaperSubmitters = memoizeAsync(
   },
 );
 
+// Roll calls are an extra, like places: a broken or newer file costs the votes,
+// not the site.
 const loadPaperVoteIndex = memoizeAsync(
   async (): Promise<PaperVoteIndex | undefined> => {
-    const index =
-      await dataSource.loadOptionalObject<PaperVoteIndex>("paper-votes");
-    if (index && index.version !== PAPER_VOTE_INDEX_VERSION) {
-      throw new Error(
-        `Unsupported paper vote index version: ${String(index.version)} (expected ${PAPER_VOTE_INDEX_VERSION})`,
-      );
+    try {
+      const index = await dataSource.loadOptionalObject("paper-votes");
+      return index === undefined ? undefined : checkPaperVoteIndex(index);
+    } catch (error) {
+      warnBuildingWithout("votes", error);
     }
-    return index;
   },
 );
 

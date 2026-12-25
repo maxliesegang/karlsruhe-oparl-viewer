@@ -14,6 +14,37 @@ export const VOTE_CHOICES: readonly VoteChoice[] = [
   "keine",
 ];
 
+export const PAPER_VOTE_INDEX_VERSION = 1;
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Throws unless the index has the version and shape this viewer reads. */
+export function checkPaperVoteIndex(value: unknown): PaperVoteIndex {
+  if (!isObject(value)) throw new Error("paper-votes.json is not an object");
+  if (value.version !== PAPER_VOTE_INDEX_VERSION) {
+    throw new Error(
+      `paper-votes.json has version ${String(value.version)}, expected ${PAPER_VOTE_INDEX_VERSION}`,
+    );
+  }
+  if (!isObject(value.groups) || !isObject(value.votes)) {
+    throw new Error("paper-votes.json lacks groups or votes");
+  }
+  for (const [fileId, vote] of Object.entries(value.votes)) {
+    if (
+      !isObject(vote) ||
+      !isObject(vote.total) ||
+      !VOTE_CHOICES.some((choice) => choice === vote.mayor) ||
+      (vote.groups !== undefined && !isObject(vote.groups))
+    ) {
+      throw new Error(
+        `paper-votes.json has an invalid vote for file ${fileId}`,
+      );
+    }
+  }
+  return value as unknown as PaperVoteIndex;
+}
+
 export interface VoteRow {
   name: string;
   counts: VoteCounts;

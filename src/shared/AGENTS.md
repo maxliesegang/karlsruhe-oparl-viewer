@@ -82,7 +82,9 @@ syndication-data/docs (data-source.ts, DATA_LOCAL_DIR)
   remain stable even when a district currently has no matches.
 - Roll calls: `paper-votes.json` is optional and keyed by numeric file id, not
   by paper. `total` includes the mayor, `groups` does not. All groups are shown,
-  the submitter filter's hidden ones included, or the table would not add up
+  the submitter filter's hidden ones included, or the table would not add up.
+  An invalid file or one of another version is left out with a build warning; a
+  new upstream version needs a change to `PAPER_VOTE_INDEX_VERSION`
 - Places: `paper-orte.json` and `orte.geojson` are used together or not at all.
   If one is missing, invalid or not version 4, the build warns and continues
   without places; `/orte` then shows a notice. A new upstream version needs a

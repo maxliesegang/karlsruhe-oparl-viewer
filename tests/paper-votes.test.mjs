@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildPaperVotes,
+  checkPaperVoteIndex,
   formatVoteSubject,
 } from "../src/shared/paper-votes.ts";
 
@@ -53,4 +54,19 @@ test("a vote without readable groups keeps its totals and has no rows", () => {
   const [vote] = buildPaperVotes([file(2, "Abstimmungsergebnis")], index);
   assert.deepEqual(vote.total, { ja: 48 });
   assert.deepEqual(vote.rows, []);
+});
+
+test("only an index of the known version and shape is accepted", () => {
+  assert.equal(checkPaperVoteIndex(index), index);
+  // Added fields are compatible.
+  assert.ok(checkPaperVoteIndex({ ...index, readerVersion: 2 }));
+  assert.throws(
+    () => checkPaperVoteIndex({ ...index, version: 2 }),
+    /version 2, expected 1/,
+  );
+  assert.throws(() => checkPaperVoteIndex({ version: 1, votes: {} }), /lacks/);
+  assert.throws(
+    () => checkPaperVoteIndex({ ...index, votes: { 7: { mayor: "ja" } } }),
+    /file 7/,
+  );
 });

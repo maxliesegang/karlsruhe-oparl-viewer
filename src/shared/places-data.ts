@@ -1,5 +1,6 @@
 import { dataSource } from "./data-source";
 import { memoizeAsync } from "./async-utils";
+import { warnBuildingWithout } from "./build-warning";
 import { getPaperDetailStaticPaths } from "./paper-detail-paths";
 import { getOParlEntityId, buildPaperDetailUrl } from "./utils";
 import { checkLocationData, type LocationData } from "./places-contract";
@@ -18,12 +19,7 @@ const loadLocationData = memoizeAsync(
       ]);
       return checkLocationData(index, indexSchema, geometry, geometrySchema);
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      console.warn(
-        (process.env.GITHUB_ACTIONS ? "::warning::" : "[orte] ") +
-          "Building without places: " +
-          reason.replace(/\s+/g, " "),
-      );
+      warnBuildingWithout("places", error);
     }
   },
 );
