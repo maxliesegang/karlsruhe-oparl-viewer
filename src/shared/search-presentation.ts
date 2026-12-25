@@ -31,7 +31,10 @@ export function excerptBodyStart(text: string, title: string): number {
       continue;
     const last = excerptWords[length - 1];
     start += last.index! + last[0].length;
-    start += text.slice(start).match(/^[\s.,:;–—-]*/)?.[0].length ?? 0;
+    // Closing marks belong to the title ("… (Abfallentsorgungssatzung)."); an
+    // opening bracket or quote already belongs to the text after it.
+    start +=
+      text.slice(start).match(/^[\s.,:;!?…)\]“”"'’»–—-]*/)?.[0].length ?? 0;
     start += text.slice(start).match(leading)?.[0].length ?? 0;
     break;
   }

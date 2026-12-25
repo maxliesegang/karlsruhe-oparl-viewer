@@ -69,8 +69,9 @@ function cardText(
       excerpt,
       excerptBodyStart(excerpt.textContent ?? "", meta.title ?? ""),
     );
+    // Trimming can leave a mark empty or with punctuation only.
     const mark = [...excerpt.querySelectorAll("mark")].find((m) =>
-      m.textContent?.trim(),
+      /[\p{L}\p{N}]/u.test(m.textContent ?? ""),
     );
     if (mark) {
       // The excerpt is clamped to two lines; start shortly before the first

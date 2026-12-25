@@ -21,6 +21,23 @@ test("remove a repeated title and adjacent interface labels from a real excerpt 
     "Die Vorlage schlägt vor, dass",
   );
 });
+test("closing punctuation after a repeated title is removed with it", () => {
+  const trim = (text, title) => text.slice(excerptBodyStart(text, title));
+  assert.equal(
+    trim(
+      "Beseitigung von Abfällen (Abfallentsorgungssatzung). Beschlossen. Zusammenfassung. KI-generiert. Die Vorlage schlägt eine Änderung vor",
+      "Vermeidung, Verwertung und Beseitigung von Abfällen (Abfallentsorgungssatzung)",
+    ),
+    "Die Vorlage schlägt eine Änderung vor",
+  );
+  assert.equal(
+    trim(
+      "Konzept „Sichere Schulwege“. (Anlage 1) folgt",
+      "Konzept „Sichere Schulwege“",
+    ),
+    "(Anlage 1) folgt",
+  );
+});
 test("preserve body and PDF prose and do not trim a coincidental final title word", () => {
   const body =
     "Die Förderung des Klimaschutzes in den Stadtteilen wird fortgeführt.";
