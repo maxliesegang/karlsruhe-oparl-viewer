@@ -1,76 +1,44 @@
-# Agent Guide — `src/`
+# Pages
 
-Source root. See sub-directory guides for focused documentation:
+## Routes
 
-- [`src/pages/`](pages/) — route entrypoints
-- [`src/components/`](components/) — UI components
-- [`src/shared/`](shared/) — data, filters, types, utilities
-- [`src/layouts/Layout.astro`](layouts/Layout.astro) — global page shell
+File names in `pages/` show most routes. The less obvious ones:
 
-## Pages & Routing
+| Route                                    | Content                                               |
+| ---------------------------------------- | ----------------------------------------------------- |
+| `/`                                      | Paper search                                          |
+| `/beobachtet`                            | Watched topics and papers                             |
+| `/orte-index.json`, `/orte.geojson`      | Data for `/orte`; the GeoJSON loads only with the map |
+| `/vorlagen-stand/[jahr].json`            | Paper states that watched papers are compared with    |
+| `/sitzungen`, `/sitzungen/archiv`        | Upcoming meetings; past meetings by year              |
+| `/sitzungen/kalender.ics`                | Calendar feed: upcoming meetings and the last 30 days |
+| `/sitzungen/kalender/[id].ics`           | One meeting                                           |
+| `/suche`, `/vorlagen`, `/vorlagen{year}` | Redirect to `/`                                       |
+| `/vorlage/[reference]`                   | Redirects to `/vorlagen/[reference]`                  |
+| `/gespeicherte-suchen`                   | Redirects to `/beobachtet`                            |
 
-Route entrypoints in `src/pages/`. Each file maps to a URL path.
+- A paper's URL uses `reference` with `/` replaced by `-` (`routeReference`).
+  Changing this breaks existing links.
+- Use `LegacyRedirectPage` for redirects. It sets `noindex`.
+- Redirects and pages without prerendered content belong in
+  `EXCLUDED_FROM_SITEMAP` in `astro.config.mjs`.
+- Keep Markdown files out of `pages/`. Astro would publish them.
 
-| File                                  | URL                            | Notes                                        |
-| ------------------------------------- | ------------------------------ | -------------------------------------------- |
-| `pages/index.astro`                   | `/`                            | Search page (Pagefind)                       |
-| `pages/suche.astro`                   | `/suche`                       | Legacy redirect to home                      |
-| `pages/vorlagen.astro`                | `/vorlagen`                    | Legacy redirect to home                      |
-| `pages/vorlagen[year].astro`          | `/vorlagen{year}`              | Legacy redirect → home with paper-date range |
-| `pages/vorlagen/[reference].astro`    | `/vorlagen/[reference]`        | Paper detail page                            |
-| `pages/stadtteile.astro`              | `/stadtteile`                  | District overview                            |
-| `pages/stadtteil/[name].astro`        | `/stadtteil/[name]`            | Papers for one district                      |
-| `pages/orte.astro`                    | `/orte`                        | Places as map and list, client-side filters  |
-| `pages/orte-index.json.ts`            | `/orte-index.json`             | Places and their papers, loaded by `/orte`   |
-| `pages/orte.geojson.ts`               | `/orte.geojson`                | Place geometry, loaded with the map only     |
-| `pages/fraktionen.astro`              | `/fraktionen`                  | Submitter faction overview                   |
-| `pages/fraktion/[name].astro`         | `/fraktion/[name]`             | Papers by submitter faction                  |
-| `pages/vorlage/[reference].astro`     | `/vorlage/[reference]`         | Legacy redirect → `/vorlagen/[reference]`    |
-| `pages/beobachtet.astro`              | `/beobachtet`                  | Watched topics and papers, and their news    |
-| `pages/gespeicherte-suchen.astro`     | `/gespeicherte-suchen`         | Legacy redirect to `/beobachtet`             |
-| `pages/vorlagen-stand/[jahr].json.ts` | `/vorlagen-stand/[jahr].json`  | Paper states that watched papers compare to  |
-| `pages/feeds.astro`                   | `/feeds`                       | Feeds by committee and district              |
-| `pages/so-funktionierts.astro`        | `/so-funktionierts`            | Council process, status labels, glossary     |
-| `pages/ueber.astro`                   | `/ueber`                       | Source, AI use, limits, privacy, contact     |
-| `pages/sitzungen.astro`               | `/sitzungen`                   | Upcoming meetings (default meeting view)     |
-| `pages/sitzungen/archiv.astro`        | `/sitzungen/archiv`            | Archive overview — years + latest sittings   |
-| `pages/sitzungen/archiv/[jahr].astro` | `/sitzungen/archiv/[jahr]`     | Past meetings of one calendar year           |
-| `pages/sitzungen/[id].astro`          | `/sitzungen/[id]`              | Meeting details and public agenda            |
-| `pages/sitzungen/kalender/[id].ts`    | `/sitzungen/kalender/[id].ics` | Single-meeting calendar download             |
-| `pages/sitzungen/kalender.ics.ts`     | `/sitzungen/kalender.ics`      | Subscribable feed: upcoming + last 30 days   |
+## Building pages
 
-> **Note:** Do not place non-`.astro` files directly inside `src/pages/` — Astro will try to render them as routes.
+- Use `Layout` and `PageContainer`, plus `PaperListPage` with `SearchPanel` for
+  paper lists and `FilterSelect` for dropdowns.
+- Add `data-pagefind-ignore` to interactive lists. Meeting pages stay out of the
+  index, because search and watched topics cover papers only.
+- Anything sticky, or reached by an anchor, must clear `--site-header-height`.
+- Left-align titles. Use at most one yellow button per view; other actions are
+  outlined buttons or links.
+- Leave out missing facts and facts already in the title. A meeting at midnight
+  has no published time; use `formatMeetingStart`.
 
-## URL Contracts
+## German copy
 
-- **All internal hrefs** must be prefixed with `import.meta.env.BASE_URL` (required for GitHub Pages subpath)
-- **`routeReference`** — a paper's URL slug is `paper.reference.replaceAll("/", "-")`. This mapping is stable; changing it breaks existing URLs. It is computed in `src/shared/data.ts` and mapped in `src/shared/paper-detail-paths.ts`
-
-## Legacy Redirects
-
-Use `LegacyRedirectPage` (`src/components/LegacyRedirectPage.astro`) for any route that only exists to forward old URLs. It sets `noindex` automatically.
-
-Current legacy routes: `pages/vorlagen[year].astro` and `pages/vorlage/[reference].astro`.
-
-## Adding New Pages
-
-- Reuse `Layout` (shell), `PageContainer` (width), and `PaperListPage` (list skeleton) from `src/components/`
-- Keep labels and copy in German; address readers with "Sie"
-- Write copy plainly: say what is there, name headings after their content, skip
-  slogans, rhetorical questions, reassurance and "short explained" phrasing
-- `/ueber#daten` states what the site stores and requests. Update it with any new external request, storage key, or tracker
-- If the page hosts an interactive list, wrap it with `data-pagefind-ignore`
-- Meeting pages are excluded from Pagefind so search and watched-topic freshness remain paper-only
-
-## Meeting Views
-
-`/sitzungen` (upcoming) and `/sitzungen/archiv` (past) are two views of the same
-data, linked by `MeetingViewTabs`. Upcoming stays the entry point — the archive
-is one click away and never the default. Year pages are derived from
-`getPastMeetings()`; each holds at most ~190 meetings, so no pagination is
-needed. Past meeting detail pages breadcrumb back through their archive year.
-
-A sitting detail page also carries a generated preview (`MeetingDigest.astro`),
-but only as an empty shell — the text is fetched from the mirror in the browser,
-because previews are written one to seven days before a sitting and would
-otherwise be stale between deploys. See `src/components/AGENTS.md`.
+- Address readers with "Sie".
+- Write short, factual sentences and headings that name their content.
+- No slogans, rhetorical questions or reassurance.
+- Label generated text as "KI".

@@ -1,173 +1,54 @@
 # GemeinderatsRadar
 
-GemeinderatsRadar is an Astro static site that makes Karlsruhe council papers easier to browse and search.  
-It builds from an OParl-based JSON mirror and publishes to GitHub Pages.
+Search and browse the public papers of Karlsruhe's city council:
+**[maxliesegang.github.io/karlsruhe-oparl-viewer](https://maxliesegang.github.io/karlsruhe-oparl-viewer/)**
 
-## Live Site
+The site covers papers, attachments, meetings, decisions and votes. Papers can be
+filtered by district, faction and committee, and places are shown on a map.
+Visitors can watch topics or papers and subscribe to feeds and calendars. The
+interface is in German. This is a private project without involvement of the city.
 
-[https://maxliesegang.github.io/karlsruhe-oparl-viewer/](https://maxliesegang.github.io/karlsruhe-oparl-viewer/)
+It is a static [Astro](https://astro.build) site with [Pagefind](https://pagefind.app)
+search, hosted on GitHub Pages. The data comes from
+[karlsruhe-oparl-syndication](https://github.com/maxliesegang/karlsruhe-oparl-syndication),
+a mirror of the city's OParl data.
 
-## What It Does
+## Development
 
-- Full-text search on the landing page via Pagefind (German UI copy).
-- Browse papers on one page (`/vorlagen`) with a year filter (`?year=YYYY`).
-- Browse papers by district (`/stadtteile`, `/stadtteil/[name]`).
-- Filter list pages by year, type, organization, role, result, and mentioned district.
-- Open paper detail pages with key metadata, consultations, and auxiliary files.
-- Follow paper status, decisions, and related-paper chains.
-- Browse upcoming meetings and public agendas.
-- Subscribe to updates by committee or district through feeds.
-- Download an individual meeting as an `.ics` calendar event.
-- Watch topics and single papers; news shows in the menu, on the home page and under `/beobachtet`.
-
-## Stack
-
-- Astro 7.1 (`astro build`, static output)
-- TypeScript (strict via `astro/tsconfigs/strict`)
-- Pagefind with a custom lean indexing integration
-- Prettier 3 + `prettier-plugin-astro`
-- npm (`package-lock.json` is authoritative)
-
-## Requirements
-
-- Node.js 26.x recommended
-- npm
-- A local checkout of the council data (created by `npm run data:setup`)
-
-## Local Development
+Requires Node.js 26 and Git.
 
 ```bash
 npm ci
-npm run data:setup # shallow-clone the current shard-based data store once
-npm run dev
+npm run data:setup   # clones the data into syndication-data/
+npm run dev          # http://localhost:4321
 ```
 
-Dev server: [http://localhost:4321](http://localhost:4321)
+The first `npm run dev` builds the site once to create the search index. To
+update the data later, run `git -C syndication-data pull --ff-only`.
 
-Build and preview:
+| Command                     | Purpose                                             |
+| --------------------------- | --------------------------------------------------- |
+| `npm test`                  | Unit tests, no build needed                         |
+| `npm run format`            | Format with Prettier                                |
+| `npm run build:quiet`       | Full build into `dist/` without a log line per page |
+| `npm run build:quick:quiet` | Same, without the search index                      |
+| `npm run build:verify`      | Check the search bundle and size of a full build    |
+| `npm run preview`           | Serve `dist/` locally                               |
 
-```bash
-npm run build:quiet
-npm run build:verify
-npm run preview
-```
-
-Fast validation build (skips Pagefind indexing):
-
-```bash
-npm run build:quick:quiet
-```
-
-### Quiet Builds
-
-The site generates ~30,000 pages and `astro build` logs one line per page, so a
-normal build emits ~30,000 lines (~1.5 MB) of scrollback. The quiet variants
-filter those per-page lines and keep the summary, warnings, errors, and exit
-code:
-
-```bash
-npm run build:quiet       # full build, ~20 lines of output
-npm run build:quick:quiet # skips Pagefind — fastest validation
-```
-
-Both wrap `astro build` via `scripts/build-quiet.mjs`. Extra flags are forwarded
-(`npm run build:quiet -- --verbose`). Production uses the full quiet build and
-then runs `npm run build:verify`, which requires the Pagefind bundle and enforces
-an 850 MiB published-size budget.
-
-The upstream repository stores papers and meetings as individual JSON files in
-`docs/papers/` and `docs/meetings/`; the former aggregate files no longer exist.
-`npm run data:setup` clones that repository into the ignored
-`syndication-data/` directory. To refresh it later, run
-`git -C syndication-data pull --ff-only`.
-
-Format:
-
-```bash
-npm run format
-```
-
-## Routes
-
-- `/` -> search page
-- `/vorlagen` -> papers list with filters (including `year` query param)
-- `/vorlagen{year}` -> legacy redirect to `/vorlagen?year={year}`
-- `/vorlagen/[reference]` -> paper details
-- `/sitzungen` -> upcoming meetings and public agenda status
-- `/sitzungen/[id]` -> meeting details and public agenda
-- `/sitzungen/kalender/[id].ics` -> single-meeting calendar download
-- `/feeds` -> update feeds by committee and district
-- `/stadtteile` -> district overview
-- `/stadtteil/[name]` -> papers for one district
-- `/orte` -> places on a map and as a list
-- `/vorlage/[reference]` -> legacy redirect to `/vorlagen/[reference]`
-
-## Data Flow
-
-Local and production builds read the shard directories from
-`syndication-data/docs`. The deployment workflow checks out the data repository
-there before building. Key implementation points:
-
-- The data root is the checkout at `syndication-data/docs`, overridable with `DATA_LOCAL_DIR`.
-- Fetching/caching lives in `src/shared/data.ts` (module-scoped caches).
-- `routeReference` is derived from `paper.reference` by replacing `/` with `-`.
-- Year bucketing uses `getPaperYear()` with bulk-import handling (`BULK_MODIFIED_DATE = "2025-03-03"`).
-- File content text is loaded concurrently from `file-contents/`.
-- District counts are derived and cached via `getPaperCountsByDistrict()`.
-
-There is no network data path: `src/shared/data-source.ts` reads the checkout
-only. Shard directories have no index file, so records are discovered by
-enumerating the directory.
-
-## Architecture Notes
-
-- `src/layouts/Layout.astro` provides page shell and global styles.
-- `src/components/SiteNavigation.astro` owns nav markup/styles/mobile behavior.
-- `src/components/PaperListPage.astro` + `src/components/PageContainer.astro` are shared list-page wrappers.
-- `src/components/SearchPanel.astro` is the one search-and-browse UI (home, district and faction pages).
-- `src/components/FilterSelect.astro` renders each filter dropdown.
-- `src/shared/search-panel-controller.ts` runs Pagefind queries, renders result cards in batches, and syncs URL state.
-- `src/shared/search-state.ts` defines the normalized search state (text, filters, sort) shared by URLs and watched topics.
-- `src/shared/search-index.ts` builds per-paper filter values and options for the Pagefind index. See [SEARCH.md](SEARCH.md).
-
-## Orte
-
-`/orte` verbindet die Ortsliste mit einer lokal gerenderten Karte. Filter und Auswahl stehen in der URL (`q`, `art`, `jahr`, `stadtteil`, `sort`, `ort` oder `vorlage`). Mit `?ansicht=liste` bleibt die Darstellung ohne Leaflet und ohne Geometriedownload. Der Kartenausschnitt begrenzt die Liste beim Verschieben und Zoomen vorübergehend. Der Stadtteilfilter verwendet die Zuordnung der Vorlage.
-
-Beim Build prüft Ajv die v4-Dateien `paper-orte.json` und `orte.geojson` gegen die mitgelieferten JSON-Schemas. Fehlt eine Datei, ist sie ungültig oder hat sie eine andere Version, wird die Seite ohne Orte gebaut. Der Grund steht als Warnung im Build-Log. Der kompakte Suchindex enthält nur erreichbare Vorlagenseiten und keine Textauszüge. Als betroffen zählen ausschließlich direkte Zuordnungen. Eine Vorlage kann auch nur ein Gebiet beschreiben. Die Rollen und Belege stehen dann auf der Detailseite. Die Karte stellt die bekannten Geometrien dar, ohne Grenzen oder Straßenabschnitte zu errechnen.
-
-### Lokaler Stadtplan
-
-Die Hintergrunddaten in `public/stadtplan.json` stammen von © [OpenStreetMap-Mitwirkenden](https://www.openstreetmap.org/copyright) und stehen unter [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Die Datei enthält vereinfachte Zeichenebenen für die Orientierung. Die Kartenansicht nutzt keine externen Kacheln. Bei Bedarf separat aktualisieren:
-
-```sh
-curl -fsSG --compressed -A 'karlsruhe-oparl-viewer/places-map' --data-urlencode data@scripts/karlsruhe-map.overpass https://overpass-api.de/api/interpreter -o /tmp/karlsruhe-map.json
-node scripts/build-places-map.mjs /tmp/karlsruhe-map.json
-```
-
-## Deployment
-
-GitHub Pages deployment is configured in `.github/workflows/deploy.yml`:
-
-- On push to `main`
-- On schedule at `03:17` and `15:17` UTC
-- Scheduled runs skip checkout/build/deploy when the viewer and data revisions
-  were already deployed successfully
-- Resolves and checks out one exact council-data revision
-- Uses Node 26, `npm ci`, `npm run build:quiet`, output verification, and
-  `actions/deploy-pages@v5`
-- Cancels superseded builds while allowing an active deployment to finish
-
-Do not commit generated output (`dist/`).
+Pushes to `main` and new council data trigger a
+[deployment](.github/workflows/deploy.yml).
 
 ## Contributing
 
-1. Create a feature branch.
-2. Keep links base-aware with `import.meta.env.BASE_URL`.
-3. Run `npm run format`.
-4. Run `npm run build:quiet` if you touched page/data logic.
-5. Run `npm run build:verify` after a full build when output or indexing changed.
+Report errors and ideas as [issues](https://github.com/maxliesegang/karlsruhe-oparl-viewer/issues).
+Before opening a pull request, run `npm run format` and `npm test`, plus a full
+build if you changed pages, data loading or search.
+
+- [AGENTS.md](AGENTS.md): conventions and constraints, for people and coding agents
+- [docs/search.md](docs/search.md): how search and watching work
 
 ## License
 
-[MIT](LICENSE)
+Code: [MIT](LICENSE). The base map in `public/stadtplan.json` contains data from
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available
+under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).

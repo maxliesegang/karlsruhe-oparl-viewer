@@ -1,146 +1,76 @@
-# Agent Guide — GemeinderatsRadar (updated Aug 2026)
+# GemeinderatsRadar
 
-## Project Snapshot
+Static Astro site for Karlsruhe council papers. Strict TypeScript, Node 26, npm,
+Pagefind search, deployed to GitHub Pages under `/karlsruhe-oparl-viewer/`.
+Setup is described in [README.md](README.md).
 
-- **Name:** GemeinderatsRadar (`karlsruhe-oparl-viewer`)
-- **Purpose:** Static Astro site for browsing Karlsruhe council papers from an OParl JSON mirror
-- **Stack:** Astro 7.5.x, TypeScript strict, Node 26.x, npm with `package-lock.json`
-- **Formatting:** Prettier 3 + `prettier-plugin-astro` (`npm run format`)
-- **Hosting:** GitHub Pages via `.github/workflows/deploy.yml`
+Read the guide for an area before changing it:
 
-## Run Book
+- [src/AGENTS.md](src/AGENTS.md): routes, links, German copy, layout
+- [src/components/AGENTS.md](src/components/AGENTS.md): markup that scripts and the search index rely on
+- [src/shared/AGENTS.md](src/shared/AGENTS.md): data files, loaders, quirks in the source data
+- [docs/search.md](docs/search.md): search, filters, ranking, watching
 
-```
-npm ci                    # install (preferred over npm install)
-npm run dev               # dev server → http://localhost:4321
-npm run build:quiet       # ← use this one: full build, per-page log lines filtered
-npm run build:quick:quiet # quiet + no Pagefind (fastest validation)
-npm run build:verify      # verify Pagefind output and the 850 MiB size budget
-npm run build             # full build incl. Pagefind index → dist/ (~30k log lines)
-npm run build:quick       # fast build, skips Pagefind (SKIP_PAGEFIND=1)
-npm run preview           # preview built site
-npm run format            # Prettier
-npm test                  # node --test over tests/ — pure logic, no build needed
-npm run test:search-index # search contract checks against the existing dist/ index
-npm run test:search-completeness # a word must find every paper its longer forms find
-npm run eval:search       # search relevance eval against the existing dist/ index
+## Commands
+
+```bash
+npm test                         # unit tests, no build needed
+npm run format                   # Prettier
+npm run build:quiet              # full build
+npm run build:quick:quiet        # build without the search index
+npm run build:verify             # search bundle exists, size within budget
+npm run test:search-index        # checks search in dist/
+npm run test:search-completeness # short words find what their longer forms find
+npm run eval:search              # search relevance, see docs/search.md
 ```
 
-Search changes must not lower `npm run eval:search -- --baseline
-scripts/search-eval-baseline.json` (exits 1 on a drop). After an intended
-improvement, re-save the baseline with `--save` in the same commit. Judgments
-live in `scripts/search-judgments.json`; see `docs/search-quality-plan.md`.
+The last four need a full build in `dist/`. `npm run dev` runs a quick build
+first if there is no index yet.
 
-**Always prefer `build:quiet` over `build`.** The site generates ~30,000 pages
-and `astro build` logs one line per page: ~30,000 lines / 1.5 MB (~370k tokens)
-per run, of which ~17 lines carry information. `build:quick` does _not_ help —
-`SKIP_PAGEFIND=1` only skips indexing, the per-page logging is identical.
-`build:quiet` (`scripts/build-quiet.mjs`) drops those lines, keeps the summary,
-errors, and exit code, and reports how many lines it suppressed.
+| Variable                    | Effect                                          |
+| --------------------------- | ----------------------------------------------- |
+| `DATA_LOCAL_DIR`            | Data directory, default `syndication-data/docs` |
+| `SKIP_PAGEFIND=1`           | Build without the search index                  |
+| `PUBLISHED_SIZE_BUDGET_MIB` | Limit checked by `build:verify`, default 850    |
 
-Do **not** edit generated artifacts: `dist/`, `.astro/`, `node_modules/`.
+## Rules
 
-## Astro Upgrade Steps
+- Prefix internal links with `import.meta.env.BASE_URL`, or they break on GitHub
+  Pages. Use the `build*Url` helpers in `src/shared/utils.ts`.
+- CI runs in UTC. Pass `timeZone: COUNCIL_TIME_ZONE` to every `Intl` date
+  formatter and never display `getHours()` or `getMonth()`.
+- `import.meta.env.*` values are not always strings. Convert them before calling
+  string methods.
+- Update `/ueber#daten` when the site makes a new external request or stores
+  something new in the browser.
+- Do not edit or commit `dist/`, `.astro/` or `syndication-data/`.
 
-1. `npm outdated --long` — check what's behind
-2. Read the Astro release notes for the target version
-3. `npx @astrojs/upgrade` — run the official upgrader
-4. `npm outdated --long` — verify dependency state
-5. Validate both build paths: `npm run build:quick:quiet` then `npm run build:quiet`
-6. Commit `package.json` and `package-lock.json` together
+## Large output
 
-> When touching env flags, cast `import.meta.env.*` before string operations
-> and prefer explicit checks such as `=== "true"` or `=== "1"`.
+- Use the `:quiet` builds. `astro build` logs one line for each of about 30,000
+  pages, and `build:quick` does too.
+- `dist/` has about 50,000 files and `syndication-data/` about 95,000. Search
+  tools that respect `.gitignore` skip them; `find`, `ls` and `cat` do not.
+- To learn a data format, open one file from `syndication-data/docs/papers/`
+  rather than listing the directory.
+
+## Published size
+
+GitHub Pages allows 1 GB. The build was about 650 MiB in December 2026 and grows
+with every meeting. Anything added to a layout or detail page is multiplied by up
+to 30,000 pages.
+
+- `integrations/pagefind-lean.mjs` indexes the extracted PDF text, then removes it
+  from the HTML. The browser loads it from the data mirror when needed, so the
+  mirror's own GitHub Pages site has to stay online.
+- Possible savings: moving scoped component styles into a global stylesheet
+  removes the `data-astro-cid-*` attributes (about 50 MB). A `404.html` handler
+  could replace the `/vorlage/` redirect pages (about 21 MiB).
 
 ## Deployment
 
-- Workflow: `.github/workflows/deploy.yml`
-- Triggers: push to `main`; `repository_dispatch` (`syndication-updated`), sent by
-  the syndication repo's feed workflow after each data push; daily 04:47 UTC cron
-  as a safety net; manual. Do not time-match the syndication schedule: the
-  dispatch makes rebuilds follow the data. Scheduled and dispatched runs skip when
-  the viewer/data revision pair was already deployed.
-- Uses explicit Node/npm/build/upload steps + `actions/deploy-pages@v5`
-- Deploy runs `npm test`, then `npm run build:quiet`, and verifies Pagefind, an 850 MiB size budget and
-  search completeness (`test:search-completeness`)
-- **Never commit `dist/`**
-
-### Published Size Budget
-
-GitHub Pages caps a published site at **1 GB**, and this one grows with every
-council session, so `dist/` size is a standing constraint rather than a
-one-time cleanup. Current build: **488 MiB apparent size**, down from roughly
-772 MiB before extracted text is stripped.
-
-The largest single lever is already pulled: `integrations/pagefind-lean.mjs`
-indexes extracted PDF text but keeps it out of the deployed HTML (281.9 MiB
-stripped from 13,576 of 30,151 pages), and the browser re-fetches it from the
-mirror on demand. See `src/components/AGENTS.md` for the markup contract that
-makes this work — and note that the mirror is a _separate_ Pages site, so it
-must stay published.
-
-Remaining known headroom, largest first: `data-astro-cid-*` scoping attributes
-(~50 MB, up to 27% of `sitzungen/` HTML — eliminated by moving a component's
-`<style>` into a global stylesheet, **not** by `scopedStyleStrategy`, which
-measured at only ~3 MB); and the 13.7k `dist/vorlage/*.html` legacy redirect
-files (~21 MiB), replaceable by one `404.html` handler.
-
-## Search Engine Indexing
-
-The site is fully crawlable — static HTML, no `noindex`, no auth — so nothing
-_blocks_ indexing. What was missing was discoverability, now covered by:
-
-- `@astrojs/sitemap` → `dist/sitemap-index.xml` (~16.4k URLs). The filter in
-  `astro.config.mjs` keeps out the `/vorlage/` legacy stubs and the two
-  client-only pages; `serialize` strips the `.html` that `build.format: "file"`
-  would otherwise advertise, so sitemap URLs match the canonicals byte for byte
-- `Layout.astro` emits `description`, `canonical`, Open Graph, and optional
-  `noindex` / JSON-LD per page. Descriptions come from `src/shared/seo.ts`;
-  paper pages prefer the generated summary over the bibliographic fallback
-- Structured data: `WebSite` + `SearchAction` on the home page,
-  `LegislativeDocument` on papers, `Event` on meetings
-
-Cost of the head metadata: **+25 MiB** across 30k pages (488 → 513 MiB), which
-is why `twitter:*` is reduced to `twitter:card` — X falls back to `og:*`.
-
-### Two things this repo cannot fix on its own
-
-1. **`robots.txt` is ignored.** Crawlers read it only from an origin root, i.e.
-   `https://maxliesegang.github.io/robots.txt`, which belongs to the
-   `maxliesegang.github.io` user-pages repo. `public/robots.txt` is published at
-   `/karlsruhe-oparl-viewer/robots.txt` and takes effect only after a move to a
-   custom domain.
-2. **Search Console has to be set up by hand.** Verify the URL-prefix property
-   `https://maxliesegang.github.io/karlsruhe-oparl-viewer/` (the HTML-file
-   method works — drop the file in `public/`), then submit the sitemap.
-
-Every meeting page is now browsable: `/sitzungen` lists the upcoming ones and
-`/sitzungen/archiv` the ~2.5k past ones, split into one page per calendar year
-(~27 pages, ~3 MiB total).
-
-## Common Pitfalls
-
-- Builds fail unless `syndication-data/docs` exists (`npm run data:setup`); there is no network fallback
-- Missing `BASE_URL` prefixes break GitHub Pages subpath routing
-- CI builds in UTC: every `Intl` date formatter needs `timeZone: COUNCIL_TIME_ZONE`, and `getHours()`/`getMonth()` are off limits for display
-- Astro upgrades can expose implicit `import.meta.env` type assumptions — cast before calling string methods
-
-### Output-Volume Traps
-
-`dist/` (~48k files, 488 MiB) and `syndication-data/` (~93k files, 773 MB) are
-gitignored, so Grep and Glob correctly ignore them — the searchable source tree
-is ~80 files. Bash and Read do **not** consult `.gitignore`, so these still bite:
-
-- `npm run build` — see the Run Book; use `build:quiet`
-- **Never read `dist/vorlagen.html`** — it is a single ~11 MB file
-- Do not `ls`/`find` inside `syndication-data/docs/file-contents/` (76k files) or
-  `syndication-data/docs/papers/` (14k files) without a `head`/`-name` filter
-- Inspect data shape from one shard file (~4–9 KB each), not from a directory listing
-
-## Sub-directory Guides
-
-Focused documentation lives closer to the code it describes:
-
-- [`src/AGENTS.md`](src/AGENTS.md) — routing map, URL conventions, legacy redirects, pages overview
-- [`src/components/AGENTS.md`](src/components/AGENTS.md) — component catalog, reuse patterns, Pagefind/filter contracts
-- [`src/shared/AGENTS.md`](src/shared/AGENTS.md) — data flow, loaders, filter derivation, type extensions
+[deploy.yml](.github/workflows/deploy.yml) runs on pushes to `main`, on
+`syndication-updated` events from the data repository, daily as a fallback, and
+manually. It runs the tests, `build:quiet`, `build:verify` and
+`test:search-completeness`. Scheduled and data-triggered runs stop early if the
+same code and data are already deployed.
