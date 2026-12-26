@@ -1,13 +1,26 @@
 import {
   findAreas,
+  findPeriod,
   describeUnits,
   filterPlaces,
   kinds,
+  periodStart,
   roles,
   unitIds,
 } from "./places";
 import type { MapData, MapPaper, PlaceResult } from "./types/paper-locations";
-import type { makeMap } from "./places-map";
+import type { InView, View, makeMap } from "./places-map";
+import { COUNCIL_TIME_ZONE } from "./constants";
+
+/** The map position is kept as "zoom/latitude/longitude". */
+function parseView(value: string | null): View | undefined {
+  const [zoom, lat, lng] = (value ?? "").split("/").map(Number);
+  if (!value || ![zoom, lat, lng].every(Number.isFinite)) return;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
+  return { zoom: Math.min(18, Math.max(10, zoom)), lat, lng };
+}
+const formatView = ({ zoom, lat, lng }: View) =>
+  [zoom, lat.toFixed(5), lng.toFixed(5)].join("/");
 
 export async function initPlaces(root: HTMLElement) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -28,9 +41,17 @@ export async function initPlaces(root: HTMLElement) {
     chips = get("active-filters"),
     filterCount = get("filter-count"),
     reset = get("filters-reset"),
+    older = get<HTMLButtonElement>("show-older"),
     searchAll = get<HTMLAnchorElement>("search-all");
+  const periodInputs = [
+    ...root.querySelectorAll<HTMLInputElement>('input[name="zeitraum"]'),
+  ];
+  // en-CA writes dates as YYYY-MM-DD, like the data.
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: COUNCIL_TIME_ZONE,
+  }).format(new Date());
   const sort = get<HTMLSelectElement>("sort");
-  const filterControls = ["stadtteil", "art", "jahr"].map((id) =>
+  const filterControls = ["stadtteil", "art"].map((id) =>
     get<HTMLSelectElement>(id),
   );
   const controls = [...filterControls, sort];
@@ -41,7 +62,7 @@ export async function initPlaces(root: HTMLElement) {
     error.hidden = false;
   };
   const fallback =
-    "Zahlen bündeln mehrere Orte. Wählen Sie einen Kreis, um mehr zu sehen.";
+    "Die Zahl gibt die Vorlagen an. Kreise mit Ring stehen für mehrere Orte.";
   let data: MapData;
   try {
     const response = await fetch(base + "orte-index.json");
@@ -77,8 +98,25 @@ export async function initPlaces(root: HTMLElement) {
     node.className = cls;
     return node;
   }
+  let viewTimer = 0;
+  function saveView() {
+    clearTimeout(viewTimer);
+    viewTimer = 0;
+    const url = new URL(location.href);
+    url.search = params.toString();
+    if (url.href !== location.href) history.replaceState(null, "", url);
+  }
+  function rememberView(view?: View) {
+    if (view) params.set("karte", formatView(view));
+    else params.delete("karte");
+    // Browsers limit how often the address may change, and zooming with the
+    // wheel moves the map many times a second.
+    clearTimeout(viewTimer);
+    viewTimer = window.setTimeout(saveView, 250);
+  }
   function navigate(next: URLSearchParams, replace = false) {
     clearTimeout(timer);
+    if (viewTimer) saveView();
     const url = new URL(location.href);
     url.search = next.toString();
     url.hash = "";
@@ -90,6 +128,8 @@ export async function initPlaces(root: HTMLElement) {
   }
   function choose(id: string) {
     const next = new URLSearchParams(params);
+    // The paper may be old, and so may be the others about its places.
+    if (next.has("vorlage")) next.set("zeitraum", "alle");
     next.delete("vorlage");
     next.set("ort", id);
     navigate(next);
@@ -114,7 +154,10 @@ export async function initPlaces(root: HTMLElement) {
         "sub",
       ),
     );
+    button.dataset.place = row.id;
     button.onclick = () => choose(row.id);
+    button.onmouseenter = button.onfocus = () => map?.link(row.id);
+    button.onmouseleave = button.onblur = () => map?.link(null);
     return button;
   }
   function paperRow(paper: MapPaper) {
@@ -155,19 +198,23 @@ export async function initPlaces(root: HTMLElement) {
     filters.hidden = !open;
     expand.setAttribute("aria-expanded", String(open));
   }
-  let viewport: Set<string> | null = null;
+  let viewport: InView | null = null;
   function render(append = false, moved = false) {
     if (!moved && !append) viewport = null;
     const revision = append || moved ? generation : ++generation;
-    const results = filterPlaces(data, params);
-    const selected = results.find((r) => r.id === params.get("ort"));
+    const period = findPeriod(params.get("zeitraum"));
+    const since = periodStart(period.years, today);
+    const everything = filterPlaces(data, params);
+    const results = since ? filterPlaces(data, params, since) : everything;
+    const selected = everything.find((r) => r.id === params.get("ort"));
     const paper = data.papers.find((p) => p.id === params.get("vorlage"));
-    const found = new Map(results.map((r) => [r.id, r.papers.length]));
     let highlight: string[] = [],
       references: string[] = [];
     if (document.activeElement !== input) input.value = params.get("q") ?? "";
     for (const control of controls)
       control.value = params.get(control.id) ?? "";
+    for (const option of periodInputs)
+      option.checked = option.value === period.value;
     const active = filterControls.filter((c) => c.value).length;
     filterCount.textContent = String(active);
     filterCount.hidden = reset.hidden = !active;
@@ -192,6 +239,7 @@ export async function initPlaces(root: HTMLElement) {
     let rows: HTMLElement[] = [];
     let total = 0;
     let description = "";
+    let olderText = "";
     if (paper) {
       const units = paper.units ?? [];
       highlight = [...new Set([...paper.places, ...units.flatMap(unitIds)])];
@@ -205,7 +253,7 @@ export async function initPlaces(root: HTMLElement) {
             for (const id of unit[key]) {
               const place = data.places[id];
               if (key === "targets") {
-                const target = results.find((r) => r.id === id);
+                const target = everything.find((r) => r.id === id);
                 if (target) rows.push(placeRow(target));
               } else {
                 const note = element("div", "", "row reference");
@@ -220,7 +268,7 @@ export async function initPlaces(root: HTMLElement) {
         }
       } else
         for (const id of paper.places) {
-          const result = results.find((r) => r.id === id);
+          const result = everything.find((r) => r.id === id);
           if (result) rows.push(placeRow(result));
         }
       description = paper.truncated
@@ -237,11 +285,19 @@ export async function initPlaces(root: HTMLElement) {
     } else if (selected) {
       heading.textContent = selected.name;
       highlight = [selected.id];
-      description = [kinds[selected.kind], count(selected.papers.length)].join(
-        " · ",
-      );
-      total = selected.papers.length;
-      rows = selected.papers.slice(0, limit).map(paperRow);
+      const papers = selected.papers.filter((p) => p.date >= since);
+      total = papers.length;
+      description = [
+        kinds[selected.kind],
+        [total ? count(total) : "Keine Vorlagen", period.phrase]
+          .filter(Boolean)
+          .join(" "),
+      ].join(" · ");
+      const rest = selected.papers.length - total;
+      if (rest)
+        olderText =
+          label(rest, "ältere Vorlage", "ältere Vorlagen") + " anzeigen";
+      rows = papers.slice(0, limit).map(paperRow);
       caption.textContent =
         selected.precision === "extent"
           ? "Der Verlauf ist vollständig markiert. Oft ist nur ein Abschnitt betroffen."
@@ -249,14 +305,29 @@ export async function initPlaces(root: HTMLElement) {
             ? "Der Punkt steht für einen größeren Bereich."
             : "Automatisch zugeordneter Ort. Die Fundstellen stehen bei den Vorlagen.";
     } else {
-      const shown = viewport
-        ? results.filter((row) => viewport!.has(row.id))
-        : results;
+      const visible = (row: PlaceResult) => !viewport || viewport(row.id);
+      const shown = results.filter(visible);
       total = shown.length;
+      const rest = everything.filter(visible).length - total;
+      const areas = viewport ? [] : findAreas(data, params, since);
+      const olderAreas =
+        viewport || !since ? 0 : findAreas(data, params).length - areas.length;
+      if (rest)
+        olderText = total
+          ? label(rest, "weiterer Ort", "weitere Orte") +
+            " mit älteren Vorlagen"
+          : label(rest, "Ort", "Orte") + " mit älteren Vorlagen anzeigen";
+      else if (olderAreas)
+        olderText =
+          label(olderAreas, "ältere Vorlage", "ältere Vorlagen") +
+          " mit Gebietsbezug anzeigen";
       heading.textContent = total
         ? label(total, "Ort", "Orte")
-        : "Keine Orte gefunden";
-      if (!total)
+        : olderText
+          ? "Keine Orte " + period.phrase
+          : "Keine Orte gefunden";
+      if (!total && olderText) description = "";
+      else if (!total)
         description =
           "Versuchen Sie einen kürzeren Suchbegriff" +
           (active ? " oder entfernen Sie Filter." : ".");
@@ -264,12 +335,13 @@ export async function initPlaces(root: HTMLElement) {
         description =
           "Dieser Link passt nicht zum aktuellen Datenstand. Hier finden Sie die verfügbaren Orte.";
       if (viewport) {
-        heading.textContent = label(total, "Ort", "Orte") + " im Ausschnitt";
+        heading.textContent =
+          (total ? label(total, "Ort", "Orte") : "Keine Orte") +
+          " im Ausschnitt";
         description =
           "Verschieben Sie die Karte oder wählen Sie „Ganz Karlsruhe“.";
       }
       rows = shown.slice(0, limit).map(placeRow);
-      const areas = viewport ? [] : findAreas(data, params);
       if (areas.length) {
         if (!total) {
           heading.textContent =
@@ -296,6 +368,8 @@ export async function initPlaces(root: HTMLElement) {
     sort.parentElement!.hidden = !!selected || !!paper || total < 2;
     info.hidden = !description;
     info.textContent = description;
+    older.hidden = !olderText;
+    older.textContent = olderText;
     const scrollParent = items.parentElement!;
     items.replaceChildren(...rows);
     more.hidden = total <= limit;
@@ -308,18 +382,38 @@ export async function initPlaces(root: HTMLElement) {
     scrollParent.scrollTop = 0;
     if (panel.hidden || moved) return;
     mapPromise ??= import("./places-map").then((mod) =>
-      mod.makeMap(get("city-map"), base, data.places, choose, (subset) => {
-        if (panel.hidden || params.has("ort") || params.has("vorlage")) return;
-        viewport = subset;
-        limit = 20;
-        render(false, true);
+      mod.makeMap(get("city-map"), base, data.places, {
+        select: choose,
+        move(inView, view) {
+          if (panel.hidden || params.has("ort") || params.has("vorlage"))
+            return;
+          if (view) rememberView(view);
+          if (!inView && !viewport) return;
+          viewport = inView;
+          limit = 20;
+          render(false, true);
+        },
+        hover(ids) {
+          for (const row of items.querySelectorAll<HTMLElement>("[data-place]"))
+            row.classList.toggle("linked", ids.includes(row.dataset.place!));
+        },
       }),
     );
     mapPromise
       .then((instance) => {
         if (revision !== generation) return;
         map = instance;
-        if (map.update(found, highlight, references))
+        // Around a selected place its neighbours stay visible. The places of a
+        // paper are shown on their own.
+        const outside = map.update({
+          papers: new Map(
+            paper ? [] : results.map((r) => [r.id, r.papers.map((p) => p.id)]),
+          ),
+          focus: highlight,
+          references,
+          view: parseView(params.get("karte")),
+        });
+        if (outside)
           caption.textContent =
             "Mindestens ein Ort liegt außerhalb des Stadtplans und wird nur in der Liste angezeigt.";
       })
@@ -335,8 +429,20 @@ export async function initPlaces(root: HTMLElement) {
   function apply() {
     const next = new URLSearchParams();
     if (input.value.trim()) next.set("q", input.value.trim());
+    const period = params.get("zeitraum");
+    if (period) next.set("zeitraum", period);
     if (params.get("ansicht")) next.set("ansicht", "liste");
     for (const c of controls) if (c.value) next.set(c.id, c.value);
+    // Another search or district moves the map to its results.
+    const view = params.get("karte");
+    const same = (key: string) => next.get(key) === params.get(key);
+    if (view && same("q") && same("stadtteil")) next.set("karte", view);
+    navigate(next, true);
+  }
+  function setPeriod(value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set("zeitraum", value);
+    else next.delete("zeitraum");
     navigate(next, true);
   }
   let timer: number;
@@ -358,6 +464,12 @@ export async function initPlaces(root: HTMLElement) {
     expand.focus();
   };
   for (const c of controls) c.onchange = apply;
+  for (const option of periodInputs)
+    option.onchange = () => setPeriod(option.value);
+  older.onclick = () => {
+    setPeriod("alle");
+    heading.focus({ preventScroll: true });
+  };
   expand.onclick = () => setFilters(!!filters.hidden);
   more.onclick = () => {
     limit += 20;
@@ -376,9 +488,18 @@ export async function initPlaces(root: HTMLElement) {
     else next.set("ansicht", "liste");
     navigate(next, true);
   };
-  get("city-reset").onclick = () => map?.reset();
+  get("city-reset").onclick = () => {
+    if (!params.has("ort") && !params.has("vorlage")) rememberView();
+    map?.reset();
+  };
+  get("skip-map").onclick = (event) => {
+    event.preventDefault();
+    heading.focus();
+  };
   window.addEventListener("popstate", () => {
     clearTimeout(timer);
+    clearTimeout(viewTimer);
+    viewTimer = 0;
     params = new URLSearchParams(location.search);
     limit = 20;
     input.value = params.get("q") ?? "";

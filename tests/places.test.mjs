@@ -4,6 +4,8 @@ import {
   describeUnits,
   filterPlaces,
   findAreas,
+  findPeriod,
+  periodStart,
   unitIds,
 } from "../src/shared/places.ts";
 
@@ -49,7 +51,8 @@ const data = {
     },
   ],
 };
-const search = (query) => filterPlaces(data, new URLSearchParams(query));
+const search = (query, since) =>
+  filterPlaces(data, new URLSearchParams(query), since);
 
 test("An Ortseinträge werden ausschließlich direkt betroffene Vorlagen angehängt", () => {
   assert.deepEqual(
@@ -66,11 +69,13 @@ test("An Ortseinträge werden ausschließlich direkt betroffene Vorlagen angehä
   );
   assert.equal(search("q=2026%2F0101").length, 2);
 });
-test("Stadtteil, Ortstyp und Vorlagenjahr beschränken auch die Zählung", () => {
-  const rows = search("art=street&stadtteil=Weststadt&jahr=2026");
+test("Stadtteil, Ortstyp und Zeitraum beschränken auch die Zählung", () => {
+  const rows = search("art=street&stadtteil=Weststadt", "2025-12-26");
   assert.equal(rows.length, 1);
   assert.equal(rows[0].papers.length, 1);
-  assert.equal(search("jahr=2024&art=school").length, 0);
+  assert.equal(search("art=street", "2024-01-03")[0].papers.length, 2);
+  assert.equal(search("art=street", "2024-01-04")[0].papers.length, 1);
+  assert.equal(search("", "2026-03-02").length, 0);
   assert.equal(search("sort=anzahl")[0].id, "a");
 });
 test("Gebietsgrenzen ergeben keine betroffenen Straßen", () => {
@@ -80,7 +85,7 @@ test("Gebietsgrenzen ergeben keine betroffenen Straßen", () => {
     ["3"],
   );
   assert.equal(
-    findAreas(data, new URLSearchParams("q=Park&jahr=2020")).length,
+    findAreas(data, new URLSearchParams("q=Park"), "2026-03-02").length,
     0,
   );
   assert.equal(search("q=Planung").length, 0);
@@ -102,4 +107,12 @@ test("Einzelne Standorte werden zusammengefasst, andere Angaben bleiben getrennt
     mixed.map((g) => g.title),
     ["Einzelne Orte", "Standort", "Gebiet 1", "Gebiet 2"],
   );
+});
+test("Der Zeitraum endet heute, ohne gültige Angabe gelten zwölf Monate", () => {
+  assert.equal(findPeriod(null).years, 1);
+  assert.equal(findPeriod("2019").years, 1);
+  assert.equal(findPeriod("5-jahre").years, 5);
+  assert.equal(periodStart(1, "2026-12-26"), "2025-12-26");
+  assert.equal(periodStart(5, "2028-02-29"), "2023-02-29");
+  assert.equal(periodStart(0, "2026-12-26"), "");
 });

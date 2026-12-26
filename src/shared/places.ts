@@ -70,6 +70,29 @@ export function describeUnits(units: Unit[]): { title: string; unit: Unit }[] {
   };
   return [{ title: rest.length ? "Einzelne Orte" : "", unit }, ...groups];
 }
+/** Values of the `zeitraum` parameter. The empty one is the default. */
+export const periods = [
+  {
+    value: "",
+    label: "12 Monate",
+    phrase: "in den letzten 12 Monaten",
+    years: 1,
+  },
+  {
+    value: "5-jahre",
+    label: "5 Jahre",
+    phrase: "in den letzten 5 Jahren",
+    years: 5,
+  },
+  { value: "alle", label: "Alle", phrase: "", years: 0 },
+] as const;
+export function findPeriod(value: string | null) {
+  return periods.find((period) => period.value === value) ?? periods[0];
+}
+/** First day (YYYY-MM-DD) of a period that ends today, or "" for all papers. */
+export function periodStart(years: number, today: string) {
+  return years ? Number(today.slice(0, 4)) - years + today.slice(4) : "";
+}
 export function normalize(value: string) {
   return value
     .toLocaleLowerCase("de")
@@ -81,18 +104,19 @@ export function normalize(value: string) {
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
-export function filterPlaces(data: MapData, params: URLSearchParams) {
+/** `since` drops papers before that day, and those without a date. */
+export function filterPlaces(
+  data: MapData,
+  params: URLSearchParams,
+  since = "",
+) {
   const query = normalize(params.get("q") ?? "");
   const words = query.split(" ");
-  const year = params.get("jahr"),
-    kind = params.get("art"),
+  const kind = params.get("art"),
     district = params.get("stadtteil");
   const results = new Map<string, PlaceResult>();
   for (const paper of data.papers) {
-    if (
-      (year && !paper.date.startsWith(year)) ||
-      (district && !paper.districts.includes(district))
-    )
+    if (paper.date < since || (district && !paper.districts.includes(district)))
       continue;
     const title = query ? normalize(paper.name + " " + paper.ref) : "";
     for (const id of paper.places) {
@@ -134,16 +158,15 @@ export function filterPlaces(data: MapData, params: URLSearchParams) {
 
 // A planning area can have boundaries and no named target at all. Make these
 // papers findable by title/reference without attributing them to the streets.
-export function findAreas(data: MapData, params: URLSearchParams) {
+export function findAreas(data: MapData, params: URLSearchParams, since = "") {
   const q = normalize(params.get("q") ?? "");
   if (!q || params.get("art")) return [];
-  const year = params.get("jahr"),
-    district = params.get("stadtteil");
+  const district = params.get("stadtteil");
   return data.papers.filter((p) => {
     if (
       p.places.length ||
       !p.units?.length ||
-      (year && !p.date.startsWith(year)) ||
+      p.date < since ||
       (district && !p.districts.includes(district))
     )
       return false;

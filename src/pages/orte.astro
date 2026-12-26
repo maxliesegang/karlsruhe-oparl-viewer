@@ -3,13 +3,8 @@ import Layout from "../layouts/Layout.astro";
 import PageContainer from "../components/PageContainer.astro";
 import FilterSelect from "../components/FilterSelect.astro";
 import { loadMapData } from "../shared/places-data";
-import { kinds } from "../shared/places";
+import { kinds, periods } from "../shared/places";
 const { papers } = await loadMapData();
-const years = [
-  ...new Set(papers.map((p) => p.date.slice(0, 4)).filter(Boolean)),
-]
-  .sort()
-  .reverse();
 const districts = [...new Set(papers.flatMap((p) => p.districts))].sort(
   (a, b) => a.localeCompare(b, "de"),
 );
@@ -59,6 +54,20 @@ const base = import.meta.env.BASE_URL;
             />
           </label>
           <div class="toolbar">
+            <fieldset class="period">
+              <legend class="visually-hidden">Zeitraum der Vorlagen</legend>
+              {periods.map(({ value, label }) => (
+                <label>
+                  <input
+                    type="radio"
+                    name="zeitraum"
+                    value={value}
+                    checked={value === ""}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </fieldset>
             <button
               type="button"
               id="filters-toggle"
@@ -100,7 +109,6 @@ const base = import.meta.env.BASE_URL;
                     a.label.localeCompare(b.label, "de"),
                 )}
             />
-            <FilterSelect id="jahr" label="Jahr der Vorlage" options={years} />
             <button type="reset" id="filters-reset" hidden>
               Zurücksetzen
             </button>
@@ -113,6 +121,9 @@ const base = import.meta.env.BASE_URL;
         </noscript>
         <div class="workspace">
           <div id="map-panel">
+            <a id="skip-map" href="#places-heading">
+              Karte überspringen
+            </a>
             <div class="map-box">
               <div
                 id="city-map"
@@ -129,8 +140,8 @@ const base = import.meta.env.BASE_URL;
             </div>
             <div class="map-note">
               <span id="map-caption">
-                Zahlen bündeln mehrere Orte. Wählen Sie einen Kreis, um mehr zu
-                sehen.
+                Die Zahl gibt die Vorlagen an. Kreise mit Ring stehen für
+                mehrere Orte.
               </span>
               <a href="https://www.openstreetmap.org/copyright">
                 © OpenStreetMap-Mitwirkende
@@ -151,6 +162,7 @@ const base = import.meta.env.BASE_URL;
                 Orte werden geladen …
               </h2>
               <p id="result-info" hidden></p>
+              <button type="button" id="show-older" hidden></button>
               <div class="sort-control">
                 <label for="sort">Sortierung</label>
                 <select id="sort">
@@ -229,7 +241,7 @@ const base = import.meta.env.BASE_URL;
     border-color: var(--color-focus);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 22%, #fff);
   }
-  input {
+  .query input {
     width: 100%;
     min-width: 0;
     min-height: 38px;
@@ -247,6 +259,45 @@ const base = import.meta.env.BASE_URL;
     align-items: center;
     gap: 8px;
     margin-top: 12px;
+  }
+  .period {
+    display: flex;
+    margin: 0;
+    padding: 2px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: #fff;
+  }
+  .period label {
+    position: relative;
+    cursor: pointer;
+  }
+  .period input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .period span {
+    display: block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+  .period label:hover span {
+    background: var(--color-bg-card);
+  }
+  .period input:checked + span {
+    background: var(--color-link);
+    color: #fff;
+  }
+  .period input:focus-visible + span {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
   button,
   select {
@@ -382,6 +433,19 @@ const base = import.meta.env.BASE_URL;
   #map-panel {
     scroll-margin-top: calc(var(--site-header-height) + 10px);
   }
+  #skip-map:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #skip-map:focus {
+    display: inline-block;
+    padding: 6px 0;
+    font-size: 0.88rem;
+  }
   .results :global(.row.reference),
   .results :global(.row.reference:hover) {
     cursor: default;
@@ -510,6 +574,19 @@ const base = import.meta.env.BASE_URL;
   #places-heading:focus-visible {
     outline: 2px solid var(--color-focus);
   }
+  #show-older {
+    display: block;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-link);
+    font-size: 0.88rem;
+    text-align: left;
+  }
+  #show-older:hover {
+    text-decoration: underline;
+  }
   #back-places {
     color: var(--color-link);
     min-height: 32px;
@@ -541,6 +618,7 @@ const base = import.meta.env.BASE_URL;
     line-height: 1.4;
     text-decoration: none;
   }
+  .results :global(.row.linked),
   .results :global(.row:hover),
   .results :global(.row:focus-visible) {
     background: #f1f7fe;
@@ -600,23 +678,48 @@ const base = import.meta.env.BASE_URL;
   .explain summary:hover {
     color: var(--color-text);
   }
-  #city-map :global(.place-dot) {
-    background: #0764ba;
-    border: 2px solid #fff;
-    box-shadow: 0 1px 5px #00254d66;
-    border-radius: 50%;
+  /* The marker is the area to tap. Small dots inside it stay easy to hit. */
+  #city-map :global(.place-marker) {
     display: grid;
     place-items: center;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: white;
-    box-sizing: border-box;
+    border-radius: 50%;
   }
-  #city-map :global(.place-dot:hover),
-  #city-map :global(.place-dot:focus) {
-    color: #222;
+  #city-map :global(.place-dot) {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #0764ba;
+    box-shadow: 0 1px 5px #00254d66;
+    color: #fff;
+    font: 700 0.8rem var(--font-family);
+  }
+  #city-map :global(.place-dot.bundle) {
+    box-shadow:
+      0 0 0 2px #0764ba,
+      0 1px 6px 2px #00254d66;
+  }
+  #city-map :global(.place-marker.muted .place-dot) {
+    opacity: 0.5;
+  }
+  #city-map :global(.place-marker:hover .place-dot),
+  #city-map :global(.place-marker:focus .place-dot),
+  #city-map :global(.place-marker.linked .place-dot) {
+    opacity: 1;
     background: var(--color-primary);
-    outline: 2px solid #175f94;
+    box-shadow: 0 0 0 2px #175f94;
+    color: #222;
+  }
+  #city-map :global(.place-marker.linked) {
+    z-index: 1000 !important;
+  }
+  #city-map :global(.place-marker:focus) {
+    outline: none;
+  }
+  #city-map :global(.place-marker:focus-visible .place-dot) {
+    outline: 3px solid #222;
+    outline-offset: 2px;
   }
   #city-map :global(.leaflet-tooltip) {
     font: 600 0.85rem var(--font-family);

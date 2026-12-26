@@ -10,7 +10,8 @@ const { paper, index } = Astro.props as {
 const id = getOParlEntityId(paper.id);
 const links = index.papers[id] ?? [];
 const scope = index.spatial?.[id];
-const base = import.meta.env.BASE_URL + "orte";
+// The map shows the last twelve months by default, which may leave this paper out.
+const allPapers = import.meta.env.BASE_URL + "orte?zeitraum=alle";
 const evidence = [...links, ...(scope?.references ?? [])];
 const groups = scope?.units.length
   ? describeUnits(scope.units)
@@ -51,7 +52,7 @@ const titleOnly = links[0]?.basis === "title";
           <ul>
             {unit.targets.map((place) => (
               <li>
-                <a href={base + "?ort=" + encodeURIComponent(place)}>
+                <a href={allPapers + "&ort=" + encodeURIComponent(place)}>
                   {index.places[place].name}
                 </a>
               </li>
@@ -70,7 +71,7 @@ const titleOnly = links[0]?.basis === "title";
       </div>
     ))}
   </GroupList>
-  <a class="map-link" href={base + "?vorlage=" + encodeURIComponent(id)}>
+  <a class="map-link" href={allPapers + "&vorlage=" + encodeURIComponent(id)}>
     <svg
       width="16"
       height="16"
